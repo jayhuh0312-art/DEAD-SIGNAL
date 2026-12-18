@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#080d16">
+<title>DEAD SIGNAL</title>
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#050910;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;color:#d9f5ff}body{display:grid;place-items:center;background:radial-gradient(ellipse at 50% 42%,#142333 0,#080e18 55%,#03060b 100%)}#shell{position:relative;width:min(100vw, calc(100vh * 16 / 9));aspect-ratio:16/9;max-height:100vh;background:#080e18;box-shadow:0 0 70px #000,0 0 35px #1b8bb344;border:1px solid #294356;overflow:hidden}canvas{display:block;width:100%;height:100%;image-rendering:pixelated;cursor:none}#hud{position:absolute;inset:0;pointer-events:none;text-shadow:0 2px 5px #000}#brand{position:absolute;left:3%;top:5%;font-size:clamp(10px,1.25vw,16px);letter-spacing:.22em;color:#8ceaff}#stage{position:absolute;right:3%;top:5%;text-align:right;font-size:clamp(10px,1.15vw,14px);letter-spacing:.12em;color:#b7dce8}#hint{position:absolute;left:3%;bottom:5%;font-size:clamp(9px,1vw,12px);color:#89a9b9;letter-spacing:.04em}#toast{position:absolute;left:50%;top:17%;transform:translateX(-50%);font-size:clamp(11px,1.4vw,17px);letter-spacing:.2em;color:#8eeaff;opacity:0;transition:opacity .25s;white-space:nowrap}#overlay{position:absolute;inset:0;display:grid;place-items:center;background:#050a12d9;backdrop-filter:blur(3px);text-align:center}#panel{padding:28px 34px;border:1px solid #39718a;background:linear-gradient(145deg,#0b1824ee,#07101bee);box-shadow:0 0 50px #19bce522;max-width:90%}#panel h1{font-size:clamp(25px,5vw,54px);letter-spacing:.18em;margin:0 0 8px;color:#a5edff;text-shadow:0 0 22px #28c9ff88}#panel p{color:#9bb8c8;font-size:clamp(10px,1.3vw,14px);line-height:1.8}button{margin-top:14px;padding:12px 28px;border:1px solid #7de6ff;background:#0b2735;color:#c8f7ff;font:inherit;letter-spacing:.18em;cursor:pointer}button:hover{background:#12465b;box-shadow:0 0 22px #22bde966}#progress{height:3px;background:#152b39;margin-top:20px}#bar{height:100%;width:0;background:#71e5ff;box-shadow:0 0 12px #71e5ff}
+</style>
+</head>
+<body>
+<div id="shell">
+<canvas id="game" width="480" height="270" aria-label="DEAD SIGNAL game"></canvas>
+<div id="hud"><div id="brand">D E A D&nbsp; S I G N A L</div><div id="stage">STAGE <span id="stageNo">01</span> / 10<br><span id="status">SIGNAL STABLE</span></div><div id="hint">A / D 또는 ← / → 이동 &nbsp; SPACE 점프 &nbsp; 마우스 조준 + 좌클릭 전기 이동</div><div id="toast">SIGNAL LOCKED</div></div>
+<div id="overlay"><div id="panel"><h1>DEAD SIGNAL</h1><p>UNKNOWN FREQUENCY DETECTED<br>어둠 속 시설을 돌파하고 다음 신호를 찾아라.</p><p>이동: A / D 또는 방향키 · 점프: SPACE<br>사거리 안의 하늘색 조준점을 클릭하면 전기 이동</p><button id="start">INITIALIZE</button><div id="progress"><div id="bar"></div></div></div></div>
+</div>
+<script>
+(()=>{
+const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
+ctx.imageSmoothingEnabled=false;
+const W=480,H=270,stageNo=document.getElementById('stageNo'),status=document.getElementById('status'),toast=document.getElementById('toast'),overlay=document.getElementById('overlay'),startBtn=document.getElementById('start'),bar=document.getElementById('bar');
+const stages=[
+{ name:'BOOT SEQUENCE',start:24,goal:450,plats:[[0,235,125,35],[158,211,65,10],[252,185,65,10],[340,211,55,10],[412,235,68,35]],haz:[[205,229,18,6],[300,203,18,6]]},
+{ name:'SERVICE TUNNEL',start:20,goal:452,plats:[[0,235,75,35],[105,210,55,10],[190,185,55,10],[280,210,55,10],[370,185,45,10],[440,235,40,35]],haz:[[130,229,18,6],[310,229,18,6]]},
+{ name:'POWER GRID',start:20,goal:450,plats:[[0,235,90,35],[120,195,45,10],[195,155,55,10],[285,190,45,10],[365,150,45,10],[435,235,45,35]],haz:[[65,229,18,6],[300,229,22,6]]},
+{ name:'FALLEN SERVER',start:20,goal:450,plats:[[0,235,60,35],[95,205,45,10],[165,175,45,10],[235,145,45,10],[305,175,45,10],[375,205,45,10],[445,235,35,35]],haz:[[112,199,14,6],[320,169,14,6]]},
+{ name:'NEON SHAFT',start:20,goal:450,plats:[[0,235,75,35],[110,190,40,10],[180,145,40,10],[250,190,40,10],[320,145,40,10],[390,190,40,10],[455,235,25,35]],haz:[[55,229,16,6],[270,184,16,6],[405,184,16,6]]},
+{ name:'STATIC RAIN',start:20,goal:450,plats:[[0,235,55,35],[90,205,45,10],[160,175,45,10],[230,205,45,10],[300,175,45,10],[370,205,45,10],[445,235,35,35]],haz:[[102,199,16,6],[312,169,16,6]]},
+{ name:'CORE ACCESS',start:20,goal:450,plats:[[0,235,70,35],[100,185,40,10],[165,220,35,10],[225,160,40,10],[290,205,40,10],[355,145,40,10],[435,235,45,35]],haz:[[45,229,16,6],[235,154,16,6],[365,139,16,6]]},
+{ name:'BROKEN SIGNAL',start:20,goal:450,plats:[[0,235,55,35],[85,200,35,10],[145,160,35,10],[205,200,35,10],[265,155,35,10],[325,195,35,10],[385,155,35,10],[450,235,30,35]],haz:[[92,194,15,6],[270,149,15,6],[390,149,15,6]]},
+{ name:'LAST TRANSMISSION',start:20,goal:450,plats:[[0,235,65,35],[95,190,35,10],[155,145,35,10],[215,190,35,10],[275,135,35,10],[335,180,35,10],[395,140,35,10],[455,235,25,35]],haz:[[105,184,14,6],[285,129,14,6],[345,174,14,6]]},
+{ name:'DEAD AIR',start:20,goal:450,plats:[[0,235,55,35],[85,195,35,10],[145,150,35,10],[205,195,35,10],[265,145,35,10],[325,190,35,10],[385,145,35,10],[450,235,30,35]],haz:[[92,189,14,6],[270,139,14,6],[390,139,14,6]]}
+];
+let level=0,player={x:24,y:203,vx:0,vy:0,w:13,h:29,on:false,dead:false,dash:null},camera=0,keys={},mouse={x:0,y:0,inside:false},running=false,win=false,particles=[],time=0;
+const range=112;
+function current(){return stages[level]}
+function reset(){player={x:current().start,y:203,vx:0,vy:0,w:13,h:29,on:false,dead:false,dash:null};camera=0;particles=[];win=false;stageNo.textContent=String(level+1).padStart(2,'0');status.textContent='SIGNAL STABLE'}
+function worldMouse(){return{x:mouse.x+camera,y:mouse.y}}
+function inRange(){let m=worldMouse(),px=player.x+player.w/2,py=player.y+player.h/2;return Math.hypot(m.x-px,m.y-py)<=range}
+function burst(x,y,n=18){for(let i=0;i<n;i++){let a=Math.random()*Math.PI*2,s=1+Math.random()*3;particles.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:18+Math.random()*16,max:34})}}
+function dash(){if(!running||player.dash||!inRange())return;let m=worldMouse(),dx=m.x-(player.x+player.w/2),dy=m.y-(player.y+player.h/2),d=Math.hypot(dx,dy);if(d<8)return;let dist=Math.min(d,range);let tx=player.x+player.w/2+dx/d*dist,ty=player.y+player.h/2+dy/d*dist;player.dash={sx:player.x,sy:player.y,tx:tx-player.w/2,ty:ty-player.h/2,t:0,duration:Math.max(5,Math.min(11,d/18))};player.vx=player.vy=0;burst(player.x+6,player.y+14,12);status.textContent='ELECTRIC TRANSIT'}
+function move(){if(!running||player.dead||win)return;if(player.dash){let q=player.dash;q.t++;let p=Math.min(1,q.t/q.duration),ease=1-Math.pow(1-p,3);player.x=q.sx+(q.tx-q.sx)*ease;player.y=q.sy+(q.ty-q.sy)*ease;if(q.t>=q.duration){player.x=q.tx;player.y=q.ty;player.dash=null;burst(player.x+6,player.y+14,20);status.textContent='SIGNAL STABLE'}return}
+let dir=(keys['ArrowRight']||keys['d']?1:0)-(keys['ArrowLeft']||keys['a']?1:0);player.vx=dir*2.15;player.x+=player.vx;player.vy=Math.min(7,player.vy+.34);let oldY=player.y;player.y+=player.vy;player.on=false;
+for(const p of current().plats){if(player.x+player.w>p[0]&&player.x<p[0]+p[2]&&oldY+player.h<=p[1]+2&&player.y+player.h>=p[1]&&player.vy>=0){player.y=p[1]-player.h;player.vy=0;player.on=true}}
+if(player.x<0)player.x=0;if(player.y>H+35){player.dead=true;status.textContent='SIGNAL LOST';setTimeout(()=>{if(running&&!win){reset();}},550)}
+for(const h of current().haz)if(player.x+player.w>h[0]&&player.x<h[0]+h[2]&&player.y+player.h>h[1]&&player.y<h[1]+h[3]){player.dead=true;status.textContent='SIGNAL LOST';setTimeout(()=>{if(running&&!win)reset()},550)}
+if(player.x+player.w>=current().goal){if(level<9){level++;reset();toast.textContent='SIGNAL FOUND  /  STAGE '+String(level+1).padStart(2,'0');toast.style.opacity=1;setTimeout(()=>toast.style.opacity=0,1200)}else{win=true;running=false;overlay.style.display='grid';document.querySelector('#panel h1').textContent='SIGNAL RESTORED';document.querySelector('#panel p').innerHTML='ALL 10 STAGES CLEARED<br>DEAD SIGNAL // END OF DEMO';startBtn.textContent='PLAY AGAIN';bar.style.width='100%'}}
+}
+function drawBackground(){ctx.fillStyle='#080f19';ctx.fillRect(0,0,W,H);for(let i=0;i<18;i++){let x=((i*43-camera*.18)%560+560)%560-40;let h=55+(i*37%115);ctx.fillStyle=i%2?'#0d1a27':'#101f2c';ctx.fillRect(x,235-h,25,h);ctx.fillStyle='#17394a';for(let y=245-h;y<220;y+=17)ctx.fillRect(x+6,y,3,5)}ctx.fillStyle='#173142';ctx.fillRect(0,235,W,35);ctx.fillStyle='#24495a';for(let x=0;x<W;x+=24)ctx.fillRect(x,235,12,2);ctx.strokeStyle='#1b5264';ctx.globalAlpha=.25;for(let y=20;y<235;y+=30){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke()}ctx.globalAlpha=1}
+function draw(){ctx.save();ctx.translate(-camera,0);drawBackground();for(const p of current().plats){ctx.fillStyle='#152b38';ctx.fillRect(...p);ctx.fillStyle='#3b7182';ctx.fillRect(p[0],p[1],p[2],2);ctx.fillStyle='#0b1721';for(let x=p[0]+5;x<p[0]+p[2]-3;x+=12)ctx.fillRect(x,p[1]+5,4,2)}
+for(const h of current().haz){ctx.fillStyle='#5c2638';ctx.fillRect(...h);ctx.fillStyle='#ff557b';for(let x=h[0]+2;x<h[0]+h[2];x+=6)ctx.fillRect(x,h[1],2,2)}
+ctx.fillStyle='#163c4b';ctx.fillRect(current().goal,195,3,40);ctx.fillStyle='#70eaff';ctx.fillRect(current().goal-5,191,13,3);ctx.fillStyle='#163342';ctx.fillRect(current().goal+3,199,15,36);
+if(player.dash){let q=player.dash;for(let i=0;i<4;i++){ctx.globalAlpha=.22-i*.045;ctx.fillStyle='#6feaff';ctx.fillRect(player.x-i*3,player.y+i*2,player.w,player.h)}ctx.globalAlpha=1;ctx.fillStyle='#b9f7ff';ctx.fillRect(player.x,player.y,player.w,player.h);ctx.fillStyle='#4edcff';ctx.fillRect(player.x-3,player.y+5,player.w+6,3);ctx.fillRect(player.x+4,player.y-4,3,player.h+8)}
+else if(!player.dead){let x=Math.round(player.x),y=Math.round(player.y);ctx.fillStyle='#03070c';ctx.fillRect(x+2,y,10,10);ctx.fillStyle='#151e29';ctx.fillRect(x+1,y+2,11,8);ctx.fillStyle='#67dfff';ctx.fillRect(x+2,y+4,9,2);ctx.fillStyle='#17364a';ctx.fillRect(x+2,y+10,10,12);ctx.fillStyle='#b6e94b';ctx.fillRect(x,y+11,14,7);ctx.fillStyle='#e3f6f8';ctx.fillRect(x+2,y+12,2,2);ctx.fillRect(x+10,y+12,2,2);ctx.fillStyle='#172331';ctx.fillRect(x+3,y+22,3,7);ctx.fillRect(x+9,y+22,3,7);ctx.fillStyle='#8cecff';ctx.fillRect(x+3,y+1,2,2);ctx.fillRect(x+9,y+1,2,2)}
+ctx.restore();
+for(const p of particles){ctx.globalAlpha=Math.max(0,p.life/p.max);ctx.fillStyle='#75eaff';ctx.fillRect(p.x-camera,p.y,2,2)}ctx.globalAlpha=1;
+if(running&&!player.dead){let cx=player.x+player.w/2-camera,cy=player.y+player.h/2;ctx.save();ctx.strokeStyle='#b9c2ca';ctx.globalAlpha=.48;ctx.lineWidth=1;ctx.setLineDash([3,4]);ctx.beginPath();ctx.arc(cx,cy,range,0,Math.PI*2);ctx.stroke();ctx.setLineDash([]);ctx.restore()}
+if(mouse.inside&&running){let valid=inRange(),mx=mouse.x,my=mouse.y,col=valid?'#78e7ff':'#8a929b';ctx.save();ctx.translate(mx,my);ctx.strokeStyle=col;ctx.fillStyle=col;ctx.lineWidth=1.5;let s=8,g=5;ctx.beginPath();ctx.moveTo(-s,-s+g);ctx.lineTo(-s,-s);ctx.lineTo(-s+g,-s);ctx.moveTo(s-g,-s);ctx.lineTo(s,-s);ctx.lineTo(s,-s+g);ctx.moveTo(s,s-g);ctx.lineTo(s,s);ctx.lineTo(s-g,s);ctx.moveTo(-s+g,s);ctx.lineTo(-s,s);ctx.lineTo(-s,s-g);ctx.stroke();ctx.fillRect(-2,-2,4,4);ctx.rotate(time*.012);ctx.strokeRect(-13,-13,26,26);ctx.rotate(-time*.025);ctx.strokeRect(-17,-17,34,34);ctx.restore()}
+}
+function loop(){time++;move();for(const p of particles){p.x+=p.vx;p.y+=p.vy;p.vx*=.96;p.vy*=.96;p.life--}particles=particles.filter(p=>p.life>0);let target=Math.max(0,Math.min( Math.max(0,current().goal-W+30),player.x-150));camera+=(target-camera)*.12;draw();requestAnimationFrame(loop)}
+function coords(e){let r=canvas.getBoundingClientRect();mouse.x=(e.clientX-r.left)/r.width*W;mouse.y=(e.clientY-r.top)/r.height*H;mouse.inside=true}
+canvas.addEventListener('pointermove',coords);canvas.addEventListener('pointerleave',()=>mouse.inside=false);canvas.addEventListener('pointerdown',e=>{if(e.button===0){coords(e);dash()}});
+window.addEventListener('keydown',e=>{keys[e.key]=true;if(e.code==='Space'){e.preventDefault();if(player.on&&!player.dash){player.vy=-6.3;player.on=false}}if(e.key==='r'||e.key==='R'){reset()}});
+window.addEventListener('keyup',e=>keys[e.key]=false);
+startBtn.addEventListener('click',()=>{level=0;reset();running=true;overlay.style.display='none';bar.style.width='0%';document.querySelector('#panel h1').textContent='DEAD SIGNAL';startBtn.textContent='INITIALIZE'});
+reset();loop();
+})();
+</script>
+</body>
+</html>

@@ -94,46 +94,97 @@ heroArt.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(`<svg xmlns="
 </svg>`);
 function drawElectricDash(){
  const q=player.dash;if(!q)return;
- const sx=q.sx+21,sy=q.sy+39,ex=player.x+21,ey=player.y+39,dx=ex-sx,dy=ey-sy,a=Math.atan2(dy,dx);
- g.save();g.globalCompositeOperation='lighter';g.lineCap='round';g.lineJoin='round';
- // A bright, continuous electric path connects the launch point to the player.
- g.strokeStyle='#168bff';g.globalAlpha=.3;g.lineWidth=24;g.shadowColor='#27aaff';g.shadowBlur=32;g.beginPath();g.moveTo(sx,sy);g.lineTo(ex,ey);g.stroke();
- g.strokeStyle='#4bdfff';g.globalAlpha=.78;g.lineWidth=8;g.shadowBlur=24;g.beginPath();g.moveTo(sx,sy);g.lineTo(ex,ey);g.stroke();
- g.strokeStyle='#e7ffff';g.globalAlpha=.98;g.lineWidth=2.5;g.shadowBlur=14;g.beginPath();g.moveTo(sx,sy);g.lineTo(ex,ey);g.stroke();
- // Jagged side-arcs make the dash read as electricity, not a glowing blob.
- for(let i=0;i<7;i++){let t=.08+i*.13,px=sx+dx*t,py=sy+dy*t,side=i%2?1:-1,len=10+(i%3)*5;
-  g.beginPath();g.moveTo(px,py);g.lineTo(px+Math.cos(a+side)*len,py+Math.sin(a+side)*len);g.lineTo(px+Math.cos(a+side*.7)*len*1.8,py+Math.sin(a+side*.7)*len*1.8);
-  g.strokeStyle=i%2?'#a4faff':'#55aaff';g.lineWidth=2.5;g.globalAlpha=.95;g.stroke();}
- g.translate(ex,ey);g.rotate(a);
- for(let side of [-1,1]){g.beginPath();g.moveTo(-17,side*22);g.lineTo(-7,side*12);g.lineTo(1,side*24);g.lineTo(10,side*11);g.lineTo(18,side*19);g.strokeStyle='#d9ffff';g.lineWidth=3;g.globalAlpha=.95;g.shadowBlur=20;g.stroke();}
+ const sx=q.sx+21,sy=q.sy+39,ex=player.x+21,ey=player.y+39,dx=ex-sx,dy=ey-sy;
+ const dist=Math.hypot(dx,dy)||1,px=-dy/dist,py=dx/dist;
+ // Classic lightning-bolt silhouette: sharp alternating zigzags, not realistic electrical arcs.
+ const points=[];
+ for(let i=0;i<=10;i++){
+  const t=i/10,offset=(i===0||i===10)?0:(i%2?1:-1)*(13+(i%3)*4);
+  points.push([sx+dx*t+px*offset,sy+dy*t+py*offset]);
+ }
+ function strokeBolt(color,width,alpha,blur){
+  g.beginPath();g.moveTo(points[0][0],points[0][1]);
+  for(let i=1;i<points.length;i++)g.lineTo(points[i][0],points[i][1]);
+  g.strokeStyle=color;g.lineWidth=width;g.globalAlpha=alpha;g.shadowColor='#31aaff';g.shadowBlur=blur;g.lineJoin='miter';g.lineCap='square';g.stroke();
+ }
+ g.save();g.globalCompositeOperation='lighter';
+ strokeBolt('#087dff',19,.48,28);
+ strokeBolt('#38cfff',9,.92,20);
+ strokeBolt('#e8ffff',3.2,1,12);
+ // A couple of small, separate zigzag forks along the main bolt.
+ for(let i=2;i<9;i+=3){
+  const p=points[i],side=i%2?1:-1;
+  g.beginPath();g.moveTo(p[0],p[1]);g.lineTo(p[0]+px*side*13+dx/dist*5,p[1]+py*side*13+dy/dist*5);
+  g.lineTo(p[0]+px*side*22-dx/dist*3,p[1]+py*side*22-dy/dist*3);
+  g.strokeStyle='#9cf5ff';g.lineWidth=2.5;g.globalAlpha=.95;g.shadowBlur=13;g.stroke();
+ }
+ // Flash at both ends of the bolt.
+ for(const [x,y] of [[sx,sy],[ex,ey]]){
+  const glow=g.createRadialGradient(x,y,1,x,y,24);glow.addColorStop(0,'#ffffff');glow.addColorStop(.25,'#9cf5ff');glow.addColorStop(1,'#24aaff00');
+  g.fillStyle=glow;g.globalAlpha=.9;g.beginPath();g.arc(x,y,24,0,Math.PI*2);g.fill();
+ }
  g.restore();
 }
 function drawPlayer(){
  const x=player.x,y=player.y;
- if(player.dash){
-  drawElectricDash();g.save();g.globalCompositeOperation='lighter';g.translate(x+21,y+39);g.rotate(player.dash.angle);
-  const pulse=.88+Math.sin(time*.8)*.12,glow=g.createRadialGradient(0,0,2,0,0,44);
-  glow.addColorStop(0,'#ffffff');glow.addColorStop(.22,'#8df5ff');glow.addColorStop(.58,'#28baff88');glow.addColorStop(1,'#087bff00');
-  g.fillStyle=glow;g.globalAlpha=pulse;g.beginPath();g.ellipse(0,0,25,42,0,0,Math.PI*2);g.fill();
-  g.strokeStyle='#e4ffff';g.lineWidth=3;g.shadowColor='#48dfff';g.shadowBlur=26;g.beginPath();g.ellipse(0,0,15,35,0,0,Math.PI*2);g.stroke();g.restore();return;
- }
+ if(player.dash){drawElectricDash();return}
  if(player.dead)return;
  const moving=Math.abs(player.vx)>.35&&player.on;
- const bob=player.on?(moving?Math.abs(Math.sin(time*.32))*3:Math.sin(time*.075)*.8):Math.sin(time*.22)*1.2;
- const lean=player.on?Math.max(-.12,Math.min(.12,player.vx*.03)):player.vy*.009;
- const stride=moving?Math.sin(time*.32):0;
- g.save();g.translate(x+21,y+78+bob);g.rotate(lean);
- // Soft contact shadow and a small alternating stride accent.
- g.globalAlpha=player.on?.3:.12;g.fillStyle='#02070d';g.beginPath();g.ellipse(0,1,25,5,0,0,Math.PI*2);g.fill();g.globalAlpha=1;
- if(moving){g.strokeStyle='#75a3b8';g.lineWidth=3;g.globalAlpha=.65;g.beginPath();g.moveTo(-8,-8);g.lineTo(-10+stride*5,-1);g.moveTo(8,-8);g.lineTo(10-stride*5,-1);g.stroke();g.globalAlpha=1}
- if(heroArt.complete&&heroArt.naturalWidth){
-  g.shadowColor='#39cfff';g.shadowBlur=10;
-  // Wider silhouette and a slight front-left three-quarter slant.
-  g.transform(1.13,0,-.075,1,0,0);
-  g.drawImage(heroArt,-34,-91,68,94);
- }else{
-  g.fillStyle='#1b344b';g.fillRect(-19,-74,38,55);g.fillStyle='#c5ed55';g.fillRect(-21,-57,42,22);g.fillStyle='#111923';g.fillRect(-22,-91,44,30);
+ const phase=moving?time*.27:time*.035;
+ const swing=moving?Math.sin(phase):0;
+ const lift=moving?Math.max(0,Math.cos(phase))*2.5:0;
+ const bob=moving?Math.abs(Math.sin(phase*2))*1.5:Math.sin(time*.06)*.45;
+ const facing=player.face||1;
+ g.save();g.translate(x+21,y+78+bob);g.scale(facing,1);
+ // Contact shadow
+ g.globalAlpha=player.on?.3:.12;g.fillStyle='#02070d';g.beginPath();g.ellipse(0,1,18,4,0,0,Math.PI*2);g.fill();g.globalAlpha=1;
+ // All body parts are drawn in strict side profile: no front-facing chest or two-eye view.
+ function limb(x1,y1,x2,y2,x3,y3,width,color,edge){
+  g.lineCap='round';g.lineJoin='round';g.strokeStyle=edge||'#08131e';g.lineWidth=width+3;g.beginPath();g.moveTo(x1,y1);g.lineTo(x2,y2);g.lineTo(x3,y3);g.stroke();
+  g.strokeStyle=color;g.lineWidth=width;g.beginPath();g.moveTo(x1,y1);g.lineTo(x2,y2);g.lineTo(x3,y3);g.stroke();
+  g.fillStyle='#526b7c';g.beginPath();g.arc(x2,y2,width*.34,0,Math.PI*2);g.fill();
  }
+ // Back leg and front leg swing in opposite phases with a real knee bend.
+ const backHip=[-3,-29],frontHip=[4,-29];
+ const backKnee=[-5+swing*5,-15+lift*.3],frontKnee=[5-swing*5,-15+lift*.3];
+ const backFoot=[-7+swing*10,-2-lift],frontFoot=[7-swing*10,-2-(moving?Math.max(0,-Math.cos(phase))*2:0)];
+ limb(backHip[0],backHip[1],backKnee[0],backKnee[1],backFoot[0],backFoot[1],8,'#23394d');
+ limb(frontHip[0],frontHip[1],frontKnee[0],frontKnee[1],frontFoot[0],frontFoot[1],9,'#344d60');
+ // Heavy work boots, angled with the stride.
+ g.fillStyle='#0b1521';g.strokeStyle='#050a11';g.lineWidth=2;
+ g.beginPath();g.moveTo(backFoot[0]-4,backFoot[1]-3);g.lineTo(backFoot[0]+5,backFoot[1]-3);g.lineTo(backFoot[0]+10,backFoot[1]+1);g.lineTo(backFoot[0]+8,backFoot[1]+4);g.lineTo(backFoot[0]-7,backFoot[1]+4);g.closePath();g.fill();g.stroke();
+ g.beginPath();g.moveTo(frontFoot[0]-4,frontFoot[1]-3);g.lineTo(frontFoot[0]+5,frontFoot[1]-3);g.lineTo(frontFoot[0]+10,frontFoot[1]+1);g.lineTo(frontFoot[0]+8,frontFoot[1]+4);g.lineTo(frontFoot[0]-7,frontFoot[1]+4);g.closePath();g.fill();g.stroke();
+ g.strokeStyle='#8ca5b3';g.lineWidth=1.4;g.beginPath();g.moveTo(frontFoot[0]-4,frontFoot[1]+2);g.lineTo(frontFoot[0]+7,frontFoot[1]+2);g.stroke();
+ // Far arm swings opposite to the legs.
+ const farShoulder=[-5,-59],farElbow=[-8-swing*5,-43],farHand=[-7-swing*10,-34];
+ limb(farShoulder[0],farShoulder[1],farElbow[0],farElbow[1],farHand[0],farHand[1],6,'#294257');
+ // Human torso: narrow side depth, curved shoulder/waist, not a square robot chest.
+ g.fillStyle='#152a3b';g.strokeStyle='#08131e';g.lineWidth=2.5;
+ g.beginPath();g.moveTo(-7,-64);g.quadraticCurveTo(-12,-59,-10,-49);g.lineTo(-8,-31);g.quadraticCurveTo(0,-26,9,-31);g.lineTo(8,-51);g.quadraticCurveTo(8,-61,3,-64);g.closePath();g.fill();g.stroke();
+ // Work jacket side seam and folds
+ g.strokeStyle='#607b8e';g.lineWidth=1.5;g.beginPath();g.moveTo(-7,-57);g.quadraticCurveTo(-3,-48,-5,-34);g.moveTo(5,-57);g.lineTo(6,-35);g.stroke();
+ // High-visibility vest is seen edge-on, with a bright side panel and reflective stripe.
+ g.fillStyle='#c7e95c';g.strokeStyle='#718d37';g.lineWidth=1.4;
+ g.beginPath();g.moveTo(-5,-61);g.quadraticCurveTo(1,-65,6,-60);g.lineTo(8,-34);g.lineTo(-4,-33);g.closePath();g.fill();g.stroke();
+ g.fillStyle='#f4ffd1';g.fillRect(4,-57,2.5,19);
+ g.strokeStyle='#829d42';g.lineWidth=1;g.beginPath();g.moveTo(-3,-48);g.lineTo(6,-47);g.stroke();
+ // Near arm, also animated from the shoulder.
+ const nearShoulder=[5,-59],nearElbow=[9+swing*5,-44],nearHand=[8+swing*10,-34];
+ limb(nearShoulder[0],nearShoulder[1],nearElbow[0],nearElbow[1],nearHand[0],nearHand[1],7,'#405c70');
+ // Neck and the unmistakable rectangular set-top-box head, seen from its left side.
+ g.fillStyle='#b88f76';g.fillRect(-1,-70,8,9);
+ g.fillStyle='#03070d';g.strokeStyle='#778e9c';g.lineWidth=1.8;
+ g.beginPath();g.roundRect(-11,-91,25,22,3);g.fill();g.stroke();
+ g.fillStyle='#172b3b';g.fillRect(-8,-88,17,15);
+ g.fillStyle='#5fe5ff';g.shadowColor='#45dfff';g.shadowBlur=8;g.fillRect(-7,-82,12,2);g.shadowBlur=0;
+ g.fillStyle='#dffaff';g.fillRect(-7,-77,2,2);g.fillStyle='#50dfff';g.fillRect(-3,-77,2,2);
+ // Two antennae remain visible in profile, one slightly behind the other.
+ g.strokeStyle='#080e16';g.lineWidth=3.5;g.lineCap='round';
+ g.beginPath();g.moveTo(-5,-90);g.lineTo(-8,-103);g.moveTo(8,-90);g.lineTo(13,-102);g.stroke();
+ g.strokeStyle='#91a8b4';g.lineWidth=1;g.beginPath();g.moveTo(-8,-102);g.lineTo(-9,-105);g.moveTo(13,-101);g.lineTo(14,-104);g.stroke();
+ g.fillStyle='#b9d0db';g.beginPath();g.arc(-9,-105,1.5,0,Math.PI*2);g.arc(14,-104,1.5,0,Math.PI*2);g.fill();
+ // Small utility pouch on the hip
+ g.fillStyle='#20394c';g.strokeStyle='#718a99';g.lineWidth=1;g.beginPath();g.roundRect(-8,-34,8,9,1);g.fill();g.stroke();
  g.restore();
 }
 function draw(){bg();g.save();g.translate(-cam,0);drawFacility();for(let p of cur().plats){g.save();g.shadowColor='#000';g.shadowBlur=15;g.shadowOffsetY=7;let side=g.createLinearGradient(0,p[1],0,p[1]+p[3]+8);side.addColorStop(0,'#304d60');side.addColorStop(.18,'#142a3b');side.addColorStop(1,'#050d17');g.fillStyle=side;g.beginPath();g.roundRect(p[0],p[1],p[2],p[3]+7,4);g.fill();g.restore();let top=g.createLinearGradient(0,p[1],0,p[1]+12);top.addColorStop(0,'#9bb9c4');top.addColorStop(.22,'#426b80');top.addColorStop(1,'#19364a');g.fillStyle=top;g.beginPath();g.roundRect(p[0],p[1],p[2],12,[4,4,0,0]);g.fill();g.fillStyle='#71e5fa';g.globalAlpha=.72;g.fillRect(p[0]+5,p[1]+2,p[2]-10,1);g.globalAlpha=1;g.fillStyle='#091522';g.fillRect(p[0]+5,p[1]+14,p[2]-10,2);for(let x=p[0]+12;x<p[0]+p[2]-8;x+=24){g.fillStyle='#314f62';g.fillRect(x,p[1]+5,14,3);g.fillStyle='#9ab2bd';g.fillRect(x+1,p[1]+4,2,1)}for(let x of [p[0]+7,p[0]+p[2]-8]){g.fillStyle='#a9c3ce';g.beginPath();g.arc(x,p[1]+6,1.5,0,Math.PI*2);g.fill();g.fillStyle='#142b3c';g.beginPath();g.arc(x,p[1]+6,.65,0,Math.PI*2);g.fill()}g.fillStyle='#263f50';g.fillRect(p[0]+8,p[1]+p[3]-2,p[2]-16,2)}

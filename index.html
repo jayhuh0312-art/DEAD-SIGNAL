@@ -759,8 +759,9 @@ function update() {
         }
     }
 
-    // Update Enemies
+    // Update Enemies: microphone units float freely; remote and monitor units obey gravity.
     for (const e of enemies) {
+        const oldX = e.x;
         e.anim += 0.12;
         if (e.hitFlash > 0) e.hitFlash--;
         const dx = (player.x + player.w / 2) - (e.x + e.w / 2);
@@ -769,36 +770,39 @@ function update() {
         e.facing = dx > 0 ? 1 : -1;
 
         if (e.type === 'mic') {
-            // Melee Mic Head: Chases player and swings
-            if (d < 280) {
-                e.x += Math.sign(dx) * 1.4;
-                if (rectIntersect(player, e)) {
-                    damagePlayer(20);
-                }
-            }
-        } else if (e.type === 'remote') {
-            // Ranged Remote: Shoots frequency waves
-            e.attackTimer--;
-            if (e.attackTimer <= 0 && d < 520) {
-                e.attackTimer = 110;
-                playSound('shoot');
-                const angle = Math.atan2(dy, dx);
-                projectiles.push({
-                    x: e.x + e.w / 2,
-                    y: e.y + 14,
-                    vx: Math.cos(angle) * 5.2,
-                    vy: Math.sin(angle) * 5.2,
-                    life: 160
-                });
-            }
-        } else if (e.type === 'monitor') {
-            // Tank Monitor: Heavy patrol & contact damage
+            // Anti-gravity melee unit: ignores gravity and actively hovers toward the player's height.
             if (d < 340) {
+                e.x += Math.sign(dx) * Math.min(1.65, Math.abs(dx) * 0.035);
+                e.y += Math.max(-1.45, Math.min(1.45, dy * 0.035));
+            } else {
+                e.y += Math.sin(e.anim * 0.7) * 0.18;
+            }
+            e.vx = e.x - oldX;
+            if (rectIntersect(player, e)) damagePlayer(20);
+        } else {
+            // Ranged and tank robots are grounded: gravity + platform landing collision.
+            e.vy = (e.vy || 0) + GRAVITY;
+            if (e.vy > 12) e.vy = 12;
+            if (e.type === 'remote') {
+                e.attackTimer--;
+                if (e.attackTimer <= 0 && d < 520) {
+                    e.attackTimer = 110;
+                    playSound('shoot');
+                    const angle = Math.atan2(dy, dx);
+                    projectiles.push({ x: e.x + e.w / 2, y: e.y + 14, vx: Math.cos(angle) * 5.2, vy: Math.sin(angle) * 5.2, life: 160 });
+                }
+            } else if (e.type === 'monitor' && d < 340) {
                 e.x += Math.sign(dx) * 0.85;
             }
-            if (rectIntersect(player, e)) {
-                damagePlayer();
+            e.y += e.vy;
+            for (const w of walls) {
+                if (rectIntersect(e, w) && e.vy > 0) {
+                    e.y = w.y - e.h;
+                    e.vy = 0;
+                }
             }
+            e.vx = e.x - oldX;
+            if (rectIntersect(player, e)) damagePlayer();
         }
     }
 
@@ -987,73 +991,62 @@ function drawPlayer(x, y, facing, isClinging) {
     const moving = player.grounded && Math.abs(player.vx) > 0.5;
     const run = moving ? Math.sin(player.animTimer * 0.95) : 0;
     const stride = moving ? run * 4.5 : 0;
-    const bob = moving ? Math.abs(Math.sin(player.animTimer * 0.95)) * 1.5 : (isClinging ? Math.sin(time * 5) : 0);
+    const bob = moving ? Math.abs(Math.sin(player.animTimer * 0.95)) * 1.2 : (isClinging ? Math.sin(time * 5) : 0);
     ctx.translate(Math.round(x + player.w / 2), Math.round(y + 43));
-    ctx.scale(facing, 1);
+    ctx.scale(facing || 1, 1);
     ctx.translate(0, -43 + bob);
 
-    // Human operator body in construction-site safety gear
+    // Clear SIDE PROFILE: one visible front-facing side, narrow torso and staggered limbs.
     ctx.fillStyle = 'rgba(1,5,14,0.55)';
-    ctx.beginPath(); ctx.ellipse(0, 44, 12, 3, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(0, 44, 11, 3, 0, 0, Math.PI * 2); ctx.fill();
 
-    // Work boots and articulated legs
-    ctx.lineCap = 'square'; ctx.lineWidth = 5;
-    ctx.strokeStyle = '#17263a';
-    ctx.beginPath(); ctx.moveTo(-2, 29); ctx.lineTo(-4 - stride * 0.7, 36); ctx.lineTo(-7 - stride, 40); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(3, 29); ctx.lineTo(4 + stride * 0.7, 36); ctx.lineTo(7 + stride, 40); ctx.stroke();
-    ctx.fillStyle = '#090f18';
-    ctx.fillRect(-12 - stride, 39, 9, 4); ctx.fillRect(3 + stride, 39, 10, 4);
-    ctx.fillStyle = '#9ca3af';
-    ctx.fillRect(-10 - stride, 39, 5, 1); ctx.fillRect(5 + stride, 39, 5, 1);
+    // Far leg first, then near leg; knees and boots point toward the facing direction.
+    ctx.strokeStyle = '#101827'; ctx.lineWidth = 5; ctx.lineCap = 'square';
+    ctx.beginPath(); ctx.moveTo(-1, 29); ctx.lineTo(-3 + stride * 0.45, 35); ctx.lineTo(1 + stride, 40); ctx.stroke();
+    ctx.fillStyle = '#0b1220'; ctx.fillRect(-2 + stride, 39, 9, 4);
+    ctx.fillStyle = '#94a3b8'; ctx.fillRect(2 + stride, 39, 4, 1);
+    ctx.strokeStyle = '#26384d';
+    ctx.beginPath(); ctx.moveTo(2, 29); ctx.lineTo(5 - stride * 0.45, 35); ctx.lineTo(8 - stride, 40); ctx.stroke();
+    ctx.fillStyle = '#111827'; ctx.fillRect(5 - stride, 39, 10, 4);
+    ctx.fillStyle = '#facc15'; ctx.fillRect(11 - stride, 39, 3, 2);
 
-    // Back arm swings while walking
-    ctx.strokeStyle = '#d2a17d'; ctx.lineWidth = 4;
-    ctx.beginPath(); ctx.moveTo(-3, 17); ctx.lineTo(-7 - stride * 0.5, 23); ctx.lineTo(-5 - stride * 0.5, 28); ctx.stroke();
-    ctx.fillStyle = '#facc15'; ctx.fillRect(-9 - stride * 0.5, 21, 5, 5);
+    // Slim side-on torso in construction uniform.
+    ctx.fillStyle = '#0b1424'; ctx.fillRect(-5, 15, 12, 18);
+    ctx.fillStyle = '#26384d'; ctx.fillRect(-4, 16, 10, 15);
+    ctx.fillStyle = '#eab308'; ctx.fillRect(1, 15, 7, 16);
+    ctx.fillStyle = '#fef08a'; ctx.fillRect(2, 16, 2, 13);
+    ctx.fillStyle = '#f8fafc'; ctx.fillRect(1, 22, 7, 2); ctx.fillRect(1, 28, 7, 2);
+    ctx.fillStyle = '#111827'; ctx.fillRect(-4, 30, 12, 3);
+    ctx.fillStyle = '#64748b'; ctx.fillRect(5, 30, 3, 4);
+    // Tool pouch and radio visible on the near side.
+    ctx.fillStyle = '#374151'; ctx.fillRect(-5, 23, 4, 7);
+    ctx.fillStyle = '#facc15'; ctx.fillRect(-4, 24, 2, 3);
 
-    // Navy construction uniform and fluorescent yellow safety vest
-    ctx.fillStyle = '#101c30'; ctx.fillRect(-6, 14, 14, 18);
-    ctx.fillStyle = '#26384d'; ctx.fillRect(-5, 15, 12, 14);
-    ctx.fillStyle = '#eab308'; ctx.fillRect(-3, 14, 11, 15);
-    ctx.fillStyle = '#fef08a'; ctx.fillRect(-2, 15, 3, 12);
-    ctx.fillRect(5, 15, 2, 12);
-    ctx.fillStyle = '#f8fafc'; ctx.fillRect(-3, 21, 11, 2);
-    ctx.fillRect(-2, 27, 10, 2);
-    ctx.fillStyle = '#a16207'; ctx.fillRect(-3, 29, 12, 3);
-    // Tool belt, radio and construction pockets
-    ctx.fillStyle = '#111827'; ctx.fillRect(-5, 30, 14, 3);
-    ctx.fillStyle = '#64748b'; ctx.fillRect(4, 30, 3, 3);
-    ctx.fillStyle = '#374151'; ctx.fillRect(-6, 23, 4, 6);
-    ctx.fillStyle = '#facc15'; ctx.fillRect(-5, 24, 2, 3);
-    // Front arm with reflective work sleeve and glove
-    const armSwing = moving ? -run * 2.4 : (isClinging ? -3 : 0);
-    ctx.strokeStyle = '#d2a17d'; ctx.lineWidth = 4;
-    ctx.beginPath(); ctx.moveTo(6, 16); ctx.lineTo(10 + armSwing, 22); ctx.lineTo(11 + armSwing, 27); ctx.stroke();
-    ctx.fillStyle = '#eab308'; ctx.fillRect(8 + armSwing, 20, 5, 5);
-    ctx.fillStyle = '#111827'; ctx.fillRect(10 + armSwing, 27, 5, 3);
+    // Far arm sits behind the torso; near arm swings with the stride.
+    ctx.strokeStyle = '#17263a'; ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.moveTo(-2, 18); ctx.lineTo(-5, 24); ctx.lineTo(-3, 28); ctx.stroke();
+    const armSwing = moving ? -run * 2.5 : (isClinging ? -3 : 0);
+    ctx.strokeStyle = '#26384d'; ctx.lineWidth = 5;
+    ctx.beginPath(); ctx.moveTo(5, 17); ctx.lineTo(8 + armSwing, 23); ctx.lineTo(9 + armSwing, 28); ctx.stroke();
+    ctx.fillStyle = '#eab308'; ctx.fillRect(6 + armSwing, 21, 5, 5);
+    ctx.fillStyle = '#111827'; ctx.fillRect(8 + armSwing, 27, 5, 3);
 
-    // Distinctive set-top-box head with TWO antennas (not a human head)
-    ctx.fillStyle = '#02050b'; ctx.fillRect(-8, 2, 19, 14);
-    ctx.fillStyle = '#1f2937'; ctx.fillRect(-7, 3, 16, 10);
-    ctx.fillStyle = '#475569'; ctx.fillRect(-6, 3, 13, 2);
-    ctx.fillStyle = '#050914'; ctx.fillRect(-8, 12, 19, 4);
-    // Front display and status lights
-    ctx.fillStyle = '#082f49'; ctx.fillRect(1, 6, 6, 5);
-    ctx.fillStyle = '#38bdf8'; ctx.fillRect(2, 7, 4, 2);
-    ctx.fillStyle = Math.sin(time * 5) > 0 ? '#7dd3fc' : '#0284c7'; ctx.fillRect(3, 10, 2, 1);
-    ctx.fillStyle = '#4ade80'; ctx.fillRect(-5, 8, 2, 2);
-    ctx.fillStyle = '#facc15'; ctx.fillRect(-2, 8, 2, 2);
-    // Two separate metal antennas, gently vibrating as the character moves
+    // Set-top-box head shown in profile, with TWO antennas clearly separated along its top.
+    ctx.fillStyle = '#02050b'; ctx.fillRect(-7, 1, 17, 14);
+    ctx.fillStyle = '#1f2937'; ctx.fillRect(-6, 2, 15, 10);
+    ctx.fillStyle = '#64748b'; ctx.fillRect(-5, 2, 12, 2);
+    ctx.fillStyle = '#050914'; ctx.fillRect(-7, 12, 17, 3);
+    // Small side-facing status display and ports.
+    ctx.fillStyle = '#082f49'; ctx.fillRect(3, 5, 5, 5);
+    ctx.fillStyle = '#38bdf8'; ctx.fillRect(4, 6, 3, 2);
+    ctx.fillStyle = Math.sin(time * 5) > 0 ? '#7dd3fc' : '#0284c7'; ctx.fillRect(5, 9, 2, 1);
+    ctx.fillStyle = '#4ade80'; ctx.fillRect(-4, 7, 2, 2);
     const antennaWobble = moving ? Math.sin(player.animTimer * 1.9) * 1.2 : Math.sin(time * 2) * 0.35;
-    ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.moveTo(-5, 3); ctx.lineTo(-6 + antennaWobble, -9); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(7, 3); ctx.lineTo(8 - antennaWobble, -9); ctx.stroke();
-    ctx.fillStyle = '#38bdf8'; ctx.fillRect(-7 + antennaWobble, -11, 3, 3);
-    ctx.fillStyle = '#facc15'; ctx.fillRect(7 - antennaWobble, -11, 3, 3);
-    ctx.fillStyle = '#e0f2fe'; ctx.fillRect(-6 + antennaWobble, -11, 1, 1);
-    ctx.fillStyle = '#fef3c7'; ctx.fillRect(8 - antennaWobble, -11, 1, 1);
-    // Side casing seams and screws
-    ctx.fillStyle = '#64748b'; ctx.fillRect(-7, 5, 1, 5); ctx.fillRect(9, 5, 1, 5);
+    ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(-4, 2); ctx.lineTo(-5 + antennaWobble, -9); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(6, 2); ctx.lineTo(7 - antennaWobble, -9); ctx.stroke();
+    ctx.fillStyle = '#38bdf8'; ctx.fillRect(-6 + antennaWobble, -11, 3, 3);
+    ctx.fillStyle = '#facc15'; ctx.fillRect(6 - antennaWobble, -11, 3, 3);
     ctx.fillStyle = '#0ea5e9'; ctx.fillRect(8, 13, 2, 1);
     ctx.restore();
 }
@@ -1064,104 +1057,90 @@ function drawEnemy(e) {
     ctx.scale(e.facing || -1, 1);
     const flash = e.hitFlash > 0;
     const phase = e.anim || 0;
-    const moving = Math.abs(e.vx || 0) > 0.35;
-    const gait = moving ? Math.sin(phase * 0.22) * 4 : Math.sin(phase * 0.08) * 0.6;
-    const bob = moving ? Math.abs(Math.sin(phase * 0.22)) * 1.2 : Math.sin(phase * 0.08);
-    const metal = flash ? '#ffffff' : '#64748b';
-    const dark = flash ? '#ffffff' : '#111827';
-    const joint = flash ? '#ffffff' : '#334155';
-    const glow = flash ? '#ffffff' : '#f43f5e';
+    const moving = Math.abs(e.vx || 0) > 0.25;
+    const gait = moving ? Math.sin(phase * 0.3) * 4 : Math.sin(phase * 0.08) * 0.5;
+    const bob = e.type === 'mic' ? Math.sin(phase * 0.12) * 1.5 : (moving ? Math.abs(Math.sin(phase * 0.3)) : 0);
+    const metal = flash ? '#fff' : '#94a3b8';
+    const dark = flash ? '#fff' : '#111827';
+    const joint = flash ? '#fff' : '#334155';
+    const glow = flash ? '#fff' : '#f43f5e';
 
-    // Mechanical legs with visible joints and animated stride
-    const robotLeg = (hip, swing, armor) => {
-        ctx.strokeStyle = dark; ctx.lineWidth = 7; ctx.lineCap = 'square';
-        ctx.beginPath(); ctx.moveTo(hip, -18 + bob); ctx.lineTo(hip + swing * 0.55, -9); ctx.lineTo(hip + swing, -3); ctx.stroke();
-        ctx.fillStyle = joint; ctx.fillRect(hip - 3, -13 + bob, 6, 6);
-        ctx.fillStyle = armor; ctx.fillRect(hip + swing - 4, -6, 7, 5);
-        ctx.fillStyle = '#020617'; ctx.fillRect(hip + swing - 6, -3, 11, 3);
-        ctx.fillStyle = metal; ctx.fillRect(hip + swing - 4, -5, 2, 1);
+    // Side-view robot silhouette: far limbs are offset, near limbs are prominent.
+    const leg = (x, swing, color, width) => {
+        ctx.strokeStyle = dark; ctx.lineWidth = width; ctx.lineCap = 'square';
+        ctx.beginPath(); ctx.moveTo(x, -17 + bob); ctx.lineTo(x + swing * .55, -9 + bob); ctx.lineTo(x + swing, -3); ctx.stroke();
+        ctx.fillStyle = joint; ctx.fillRect(x + swing * .55 - 2, -12 + bob, 4, 4);
+        ctx.fillStyle = color; ctx.fillRect(x + swing - 4, -5, 8, 5);
+        ctx.fillStyle = '#020617'; ctx.fillRect(x + swing - 5, -2, 11, 3);
     };
-    // Mechanical arms pivot at shoulder and elbow
-    const robotArm = (shoulder, swing, armor) => {
-        ctx.fillStyle = armor; ctx.fillRect(shoulder - 3, -34 + bob, 7, 8);
-        ctx.strokeStyle = dark; ctx.lineWidth = 5; ctx.lineCap = 'square';
-        ctx.beginPath(); ctx.moveTo(shoulder, -30 + bob); ctx.lineTo(shoulder + swing * 0.55, -23 + bob); ctx.lineTo(shoulder + swing, -17 + bob); ctx.stroke();
-        ctx.fillStyle = joint; ctx.fillRect(shoulder + swing * 0.55 - 3, -26 + bob, 6, 6);
-        ctx.fillStyle = metal; ctx.fillRect(shoulder + swing - 3, -19 + bob, 6, 5);
-        ctx.fillStyle = glow; ctx.fillRect(shoulder + swing - 1, -18 + bob, 2, 2);
+    const arm = (x, swing, color) => {
+        ctx.fillStyle = color; ctx.fillRect(x - 3, -34 + bob, 6, 8);
+        ctx.strokeStyle = dark; ctx.lineWidth = 4; ctx.lineCap = 'square';
+        ctx.beginPath(); ctx.moveTo(x, -30 + bob); ctx.lineTo(x + swing * .55, -23 + bob); ctx.lineTo(x + swing, -17 + bob); ctx.stroke();
+        ctx.fillStyle = joint; ctx.fillRect(x + swing * .55 - 2, -25 + bob, 4, 4);
+        ctx.fillStyle = metal; ctx.fillRect(x + swing - 2, -19 + bob, 5, 4);
     };
 
     if (e.type === 'mic') {
-        // MIC unit: agile humanoid robot with cylindrical microphone head
-        robotLeg(-4, -gait, flash ? '#fff' : '#475569');
-        robotLeg(4, gait, flash ? '#fff' : '#293548');
-        ctx.fillStyle = dark; ctx.fillRect(-9, -35 + bob, 18, 19);
-        ctx.fillStyle = flash ? '#fff' : '#475569'; ctx.fillRect(-8, -34 + bob, 16, 13);
-        ctx.fillStyle = flash ? '#fff' : '#94a3b8'; ctx.fillRect(-7, -33 + bob, 3, 10);
-        ctx.fillStyle = dark; ctx.fillRect(-5, -22 + bob, 11, 5);
-        ctx.fillStyle = metal; ctx.fillRect(-3, -20 + bob, 7, 2);
-        robotArm(7, 3 + gait * 0.35, flash ? '#fff' : '#475569');
-        robotArm(-7, -2 - gait * 0.35, flash ? '#fff' : '#334155');
-        // Grille microphone head, red audio sensor and antenna nub
-        ctx.fillStyle = dark; ctx.fillRect(-8, -51 + bob, 16, 17);
-        ctx.fillStyle = metal; ctx.fillRect(-7, -50 + bob, 14, 13);
-        ctx.fillStyle = flash ? '#fff' : '#334155';
-        for (let gy = -48; gy <= -40; gy += 3) ctx.fillRect(-5, gy + bob, 10, 1);
-        ctx.fillStyle = glow; ctx.fillRect(-8, -40 + bob, 16, 3);
-        ctx.fillStyle = '#fecaca'; ctx.fillRect(-4, -39 + bob, 7, 1);
-        ctx.fillStyle = dark; ctx.fillRect(-2, -54 + bob, 4, 3);
+        // MELEE: floating microphone robot. No legs touching the floor; antigravity thrusters.
+        ctx.fillStyle = 'rgba(244,63,94,.16)';
+        ctx.beginPath(); ctx.ellipse(0, 2, 14, 3, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = dark; ctx.fillRect(-7, -35 + bob, 14, 24);
+        ctx.fillStyle = flash ? '#fff' : '#475569'; ctx.fillRect(-6, -34 + bob, 12, 19);
+        ctx.fillStyle = '#0f172a'; ctx.fillRect(-5, -19 + bob, 10, 7);
+        ctx.fillStyle = '#64748b'; ctx.fillRect(-4, -17 + bob, 8, 2);
+        // Small side-mounted manipulator arms.
+        arm(6, 2 + gait * .25, '#475569');
+        ctx.fillStyle = dark; ctx.fillRect(-10, -30 + bob, 5, 7);
+        ctx.fillStyle = '#64748b'; ctx.fillRect(-9, -29 + bob, 3, 5);
+        // Microphone capsule head in profile, grille and red pickup light.
+        ctx.fillStyle = dark; ctx.fillRect(-8, -53 + bob, 15, 19);
+        ctx.fillStyle = flash ? '#fff' : '#64748b'; ctx.fillRect(-7, -52 + bob, 13, 16);
+        ctx.fillStyle = '#1e293b';
+        for (let gy=-49; gy<=-41; gy+=3) ctx.fillRect(-5, gy + bob, 9, 1);
+        ctx.fillStyle = glow; ctx.fillRect(4, -46 + bob, 3, 5);
+        ctx.fillStyle = '#cbd5e1'; ctx.fillRect(-5, -54 + bob, 9, 2);
+        // Visible anti-gravity ring and downward energy jets.
+        ctx.fillStyle = '#38bdf8'; ctx.fillRect(-8, -7 + bob, 3, 4); ctx.fillRect(5, -7 + bob, 3, 4);
+        ctx.fillStyle = 'rgba(56,189,248,.55)'; ctx.fillRect(-7, -3 + bob, 2, 7); ctx.fillRect(6, -3 + bob, 2, 7);
     } else if (e.type === 'remote') {
-        // REMOTE unit: slim, fast robot with a button-panel head and ranged emitter
-        robotLeg(-3, -gait * 0.9, flash ? '#fff' : '#334155');
-        robotLeg(4, gait * 0.9, flash ? '#fff' : '#1e293b');
-        ctx.fillStyle = dark; ctx.fillRect(-7, -36 + bob, 14, 20);
-        ctx.fillStyle = flash ? '#fff' : '#164e63'; ctx.fillRect(-6, -35 + bob, 12, 12);
-        ctx.fillStyle = metal; ctx.fillRect(-5, -33 + bob, 10, 2);
-        ctx.fillStyle = '#0f172a'; ctx.fillRect(-4, -28 + bob, 8, 4);
-        ctx.fillStyle = '#38bdf8'; ctx.fillRect(-3, -27 + bob, 2, 2); ctx.fillRect(1, -27 + bob, 2, 2);
-        robotArm(5, 3 + gait * 0.4, flash ? '#fff' : '#0e7490');
-        robotArm(-5, -2 - gait * 0.4, flash ? '#fff' : '#164e63');
-        // Remote-control shaped rectangular head
+        // RANGED: grounded, slim robot with a remote-control head and signal cannon.
+        leg(-2, -gait * .7, '#334155', 5);
+        leg(4, gait, '#1e293b', 6);
+        ctx.fillStyle = dark; ctx.fillRect(-6, -35 + bob, 13, 19);
+        ctx.fillStyle = flash ? '#fff' : '#164e63'; ctx.fillRect(-5, -34 + bob, 10, 14);
+        ctx.fillStyle = '#38bdf8'; ctx.fillRect(2, -32 + bob, 3, 2);
+        arm(5, 2 + gait * .3, '#0e7490');
         ctx.fillStyle = dark; ctx.fillRect(-8, -53 + bob, 16, 18);
         ctx.fillStyle = flash ? '#fff' : '#334155'; ctx.fillRect(-7, -52 + bob, 14, 16);
         ctx.fillStyle = '#0f172a'; ctx.fillRect(-5, -49 + bob, 10, 9);
-        ctx.fillStyle = glow; ctx.fillRect(-2, -52 + bob, 4, 2);
+        ctx.fillStyle = glow; ctx.fillRect(5, -49 + bob, 2, 5);
         const buttonColors = ['#38bdf8','#facc15','#4ade80','#f43f5e'];
-        buttonColors.forEach((c,i) => { ctx.fillStyle = flash ? '#fff' : c; ctx.fillRect(-4 + (i%2)*6, -47 + Math.floor(i/2)*4 + bob, 3, 2); });
-        // Shoulder-mounted signal cannon
-        ctx.fillStyle = dark; ctx.fillRect(7, -34 + bob, 7, 5);
-        ctx.fillStyle = '#38bdf8'; ctx.fillRect(12, -33 + bob, 3, 3);
+        buttonColors.forEach((c,i) => { ctx.fillStyle = flash ? '#fff' : c; ctx.fillRect(-3 + (i%2)*5, -47 + Math.floor(i/2)*4 + bob, 2, 2); });
+        ctx.fillStyle = dark; ctx.fillRect(8, -32 + bob, 8, 5);
+        ctx.fillStyle = '#38bdf8'; ctx.fillRect(14, -31 + bob, 3, 3);
     } else if (e.type === 'monitor') {
-        // MONITOR unit: heavy armored biped with bulky CRT display head
-        robotLeg(-7, -gait * 0.42, flash ? '#fff' : '#475569');
-        robotLeg(7, gait * 0.42, flash ? '#fff' : '#293548');
-        ctx.fillStyle = dark; ctx.fillRect(-14, -39 + bob, 28, 22);
-        ctx.fillStyle = flash ? '#fff' : '#475569'; ctx.fillRect(-13, -38 + bob, 26, 13);
-        ctx.fillStyle = metal; ctx.fillRect(-12, -37 + bob, 5, 10); ctx.fillRect(7, -37 + bob, 5, 10);
-        ctx.fillStyle = dark; ctx.fillRect(-10, -25 + bob, 20, 7);
-        ctx.fillStyle = '#94a3b8'; ctx.fillRect(-12, -33 + bob, 24, 2);
-        robotArm(12, 2 + gait * 0.22, flash ? '#fff' : '#64748b');
-        robotArm(-12, -2 - gait * 0.22, flash ? '#fff' : '#475569');
-        // Oversized CRT monitor head with animated scanline face
-        ctx.fillStyle = dark; ctx.fillRect(-20, -59 + bob, 40, 23);
-        ctx.fillStyle = flash ? '#fff' : '#64748b'; ctx.fillRect(-18, -57 + bob, 36, 19);
-        ctx.fillStyle = '#020617'; ctx.fillRect(-15, -54 + bob, 30, 13);
-        ctx.fillStyle = 'rgba(255,255,255,0.16)'; ctx.fillRect(-13, -53 + bob, 10, 2);
-        ctx.fillStyle = glow;
-        ctx.fillRect(-10, -50 + bob, 7, 4); ctx.fillRect(4, -50 + bob, 7, 4);
-        ctx.fillRect(-8, -43 + bob, 17, 2);
-        ctx.fillStyle = '#fda4af'; ctx.fillRect(-9, -49 + bob, 4, 1); ctx.fillRect(5, -49 + bob, 4, 1);
-        // Cooling vents and warning lamps
-        ctx.fillStyle = dark; ctx.fillRect(13, -39 + bob, 5, 8);
-        ctx.fillStyle = '#38bdf8'; ctx.fillRect(14, -37 + bob, 3, 1); ctx.fillRect(14, -34 + bob, 3, 1);
+        // TANK: heavy grounded robot with a bulky CRT monitor head.
+        leg(-7, -gait * .35, '#475569', 8);
+        leg(5, gait * .35, '#293548', 9);
+        ctx.fillStyle = dark; ctx.fillRect(-12, -38 + bob, 24, 22);
+        ctx.fillStyle = flash ? '#fff' : '#475569'; ctx.fillRect(-11, -37 + bob, 21, 18);
+        ctx.fillStyle = '#0f172a'; ctx.fillRect(-9, -33 + bob, 18, 10);
+        arm(10, 1 + gait * .15, '#64748b');
+        ctx.fillStyle = dark; ctx.fillRect(-18, -60 + bob, 34, 24);
+        ctx.fillStyle = flash ? '#fff' : '#64748b'; ctx.fillRect(-16, -58 + bob, 30, 20);
+        ctx.fillStyle = '#020617'; ctx.fillRect(-13, -55 + bob, 24, 14);
+        ctx.fillStyle = 'rgba(255,255,255,.16)'; ctx.fillRect(-11, -54 + bob, 9, 2);
+        ctx.fillStyle = glow; ctx.fillRect(3, -52 + bob, 6, 4);
+        ctx.fillRect(-8, -46 + bob, 16, 2);
+        ctx.fillStyle = '#38bdf8'; ctx.fillRect(12, -35 + bob, 4, 8);
+        ctx.fillStyle = '#0f172a'; ctx.fillRect(13, -34 + bob, 2, 1); ctx.fillRect(13, -31 + bob, 2, 1);
     }
     ctx.restore();
 
     if (e.hp < e.maxHp) {
-        ctx.fillStyle = '#0f172a';
-        ctx.fillRect(e.x, e.y - 10, e.w, 4);
-        ctx.fillStyle = '#f43f5e';
-        ctx.fillRect(e.x, e.y - 10, e.w * (e.hp / e.maxHp), 4);
+        ctx.fillStyle = '#0f172a'; ctx.fillRect(e.x, e.y - 10, e.w, 4);
+        ctx.fillStyle = '#f43f5e'; ctx.fillRect(e.x, e.y - 10, e.w * (e.hp / e.maxHp), 4);
     }
 }
 

@@ -42,10 +42,29 @@
             overflow: hidden;
         }
 
-        canvas {
-            display: block;
-            width: 100%;
-            height: 100%;
+        canvas { display:block; width:100%; height:100%; touch-action:none; }
+        #mobileControls { display:none; position:absolute; inset:0; z-index:25; pointer-events:none; touch-action:none; }
+        .touch-pad,.touch-btn { pointer-events:auto; touch-action:none; user-select:none; -webkit-user-select:none; }
+        #stickBase { position:absolute; left:22px; bottom:28px; width:136px; height:136px; border:2px solid rgba(125,211,252,.72); border-radius:50%; background:radial-gradient(circle,rgba(14,165,233,.22),rgba(2,6,23,.72)); box-shadow:0 0 24px rgba(56,189,248,.22),inset 0 0 22px rgba(56,189,248,.16); }
+        #stickKnob { position:absolute; width:58px; height:58px; left:37px; top:37px; border:2px solid #bae6fd; border-radius:50%; background:linear-gradient(145deg,rgba(56,189,248,.72),rgba(15,23,42,.9)); box-shadow:0 0 18px rgba(56,189,248,.55); }
+        .touch-btn { position:absolute; display:flex; align-items:center; justify-content:center; border:2px solid rgba(125,211,252,.8); border-radius:50%; color:#e0f2fe; font:700 11px Orbitron,sans-serif; background:radial-gradient(circle at 35% 25%,rgba(56,189,248,.55),rgba(2,6,23,.92)); box-shadow:0 0 20px rgba(56,189,248,.28); }
+        #jumpTouch { width:68px;height:68px;right:28px;bottom:42px; }
+        #dashTouch { width:82px;height:82px;right:104px;bottom:116px;border-color:#f0abfc;color:#fae8ff;background:radial-gradient(circle at 35% 25%,rgba(217,70,239,.55),rgba(2,6,23,.94)); }
+        #climbTouch { width:54px;height:54px;right:38px;bottom:128px;font-size:10px; }
+        @media (pointer:coarse),(max-width:800px) {
+            #mobileControls.active { display:block; }
+            #hud { padding:8px; }
+            #hud .text-xl { font-size:13px; }
+            #hud .text-xs { font-size:9px; }
+            #heartsContainer { bottom:10px;right:10px;transform:scale(.78);transform-origin:bottom right; }
+            .scanlines { opacity:.45; }
+        }
+        @media (max-width:520px) {
+            #stickBase { width:118px;height:118px;left:14px;bottom:18px; }
+            #stickKnob { width:52px;height:52px;left:31px;top:31px; }
+            #jumpTouch { width:62px;height:62px;right:16px;bottom:25px; }
+            #dashTouch { width:72px;height:72px;right:82px;bottom:92px; }
+            #climbTouch { width:48px;height:48px;right:22px;bottom:105px; }
         }
 
         /* CRT Scanline overlay for Sanabi cyberpunk feel */
@@ -91,6 +110,12 @@
 <div id="game-container">
     <canvas id="gameCanvas"></canvas>
     <div class="scanlines"></div>
+    <div id="mobileControls" aria-label="모바일 게임 조작">
+        <div id="stickBase" class="touch-pad"><div id="stickKnob"></div></div>
+        <button id="jumpTouch" class="touch-btn" type="button">JUMP</button>
+        <button id="dashTouch" class="touch-btn" type="button">⚡ DASH</button>
+        <button id="climbTouch" class="touch-btn" type="button">W / S</button>
+    </div>
 
     <!-- Top HUD -->
     <div id="hud" class="absolute top-0 left-0 w-full p-4 flex justify-between items-start pointer-events-none z-20">
@@ -232,17 +257,21 @@ const ctx = canvas.getContext('2d');
 
 let viewW = window.innerWidth;
 let viewH = window.innerHeight;
+let renderScale = Math.min(window.devicePixelRatio || 1, 2);
 function resize() {
-    viewW = canvas.width = window.innerWidth;
-    viewH = canvas.height = window.innerHeight;
+    viewW = window.innerWidth; viewH = window.innerHeight;
+    renderScale = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.round(viewW * renderScale);
+    canvas.height = Math.round(viewH * renderScale);
+    ctx.setTransform(renderScale,0,0,renderScale,0,0);
 }
 window.addEventListener('resize', resize);
 resize();
 
 const GRAVITY = 0.55;
-const FRICTION = 0.82;
+const FRICTION = 0.78;
 const DASH_MAX_DIST = 340; // Pointer turns grey outside this range!
-const PLAYER_SPEED = 4.8;
+const PLAYER_SPEED = 3.35;
 const JUMP_FORCE = -11.5;
 
 let gameState = 'TITLE'; // TITLE, PLAYING, STAGE_CLEAR, GAME_OVER, VICTORY
@@ -585,10 +614,18 @@ function updateHUD() {
 }
 
 function rectIntersect(r1, r2) {
-    return r1.x < r2.x + r2.w &&
-           r1.x + r1.w > r2.x &&
-           r1.y < r2.y + r2.h &&
-           r1.y + r1.h > r2.y;
+    return r1.x < r2.x + r2.w && r1.x + r1.w > r2.x &&
+           r1.y < r2.y + r2.h && r1.y + r1.h > r2.y;
+}
+function playerPlatformHit(w) {
+    return rectIntersect({x:player.x+3,y:player.y+2,w:player.w-6,h:player.h-2},w);
+}
+function segmentHitsRect(x1,y1,x2,y2,r,pad=0) {
+    const l=r.x-pad,rt=r.x+r.w+pad,t=r.y-pad,b=r.y+r.h+pad;
+    let lo=0,hi=1; const dx=x2-x1,dy=y2-y1;
+    const p=[-dx,dx,-dy,dy],q=[x1-l,rt-x1,y1-t,b-y1];
+    for(let i=0;i<4;i++){if(Math.abs(p[i])<1e-8){if(q[i]<0)return false;}else{const v=q[i]/p[i];if(p[i]<0)lo=Math.max(lo,v);else hi=Math.min(hi,v);if(lo>hi)return false;}}
+    return true;
 }
 function damagePlayer() {
     if (player.invuln > 0) return;
@@ -638,8 +675,8 @@ function update() {
     if (mouse.inRange) {
         // Check enemy hover
         for (const e of enemies) {
-            if (mouse.worldX >= e.x - 10 && mouse.worldX <= e.x + e.w + 10 &&
-                mouse.worldY >= e.y - 10 && mouse.worldY <= e.y + e.h + 10) {
+            if (mouse.worldX >= e.x && mouse.worldX <= e.x + e.w &&
+                mouse.worldY >= e.y && mouse.worldY <= e.y + e.h) {
                 mouse.targetType = 'enemy';
                 mouse.targetObj = e;
                 break;
@@ -654,7 +691,7 @@ function update() {
 
     if (player.wallCling === 0) {
         if (moveDir !== 0) {
-            player.vx += moveDir * 0.9;
+            player.vx += moveDir * 0.58;
             if (Math.abs(player.vx) > PLAYER_SPEED) player.vx = moveDir * PLAYER_SPEED;
             player.animTimer += 0.25;
         } else {
@@ -667,10 +704,10 @@ function update() {
         player.vx = 0;
         player.vy = 0;
         if (keys['KeyW']) {
-            player.vy = -4.2;
+            player.vy = -3.1;
             player.animTimer += 0.2;
         } else if (keys['KeyS']) {
-            player.vy = 4.2;
+            player.vy = 3.1;
             player.animTimer += 0.2;
         }
         // Detach if pressing opposite direction
@@ -683,7 +720,7 @@ function update() {
     player.x += player.vx;
     let touchingWall = 0;
     for (const w of walls) {
-        if (rectIntersect(player, w)) {
+        if (playerPlatformHit(w)) {
             if (player.vx > 0) {
                 player.x = w.x - player.w;
                 player.vx = 0;
@@ -901,6 +938,7 @@ window.addEventListener('mousemove', e => {
     mouse.y = e.clientY - rect.top;
 });
 
+canvas.addEventListener('pointerdown',e=>{if(e.pointerType==='touch'&&gameState==='PLAYING'&&!e.target.closest('.touch-pad')&&!e.target.closest('.touch-btn')){const r=canvas.getBoundingClientRect();mouse.x=e.clientX-r.left;mouse.y=e.clientY-r.top;mouse.worldX=mouse.x+camera.x;mouse.worldY=mouse.y+camera.y;const px=player.x+player.w/2,py=player.y+player.h/2;mouse.inRange=Math.hypot(mouse.worldX-px,mouse.worldY-py)<=DASH_MAX_DIST;performLightningDash();}});
 window.addEventListener('mousedown', e => {
     if (e.button === 0 && gameState === 'PLAYING') {
         initAudio();
@@ -908,79 +946,70 @@ window.addEventListener('mousedown', e => {
     }
 });
 
+// Touch controls: analog movement, jump, wall climb and directional lightning dash.
+const mobileControls=document.getElementById('mobileControls');
+const stickBase=document.getElementById('stickBase'),stickKnob=document.getElementById('stickKnob');
+let stickPointer=null;
+function setMobileAxis(dx,dy){
+ const radius=43,len=Math.hypot(dx,dy)||1,k=Math.min(1,radius/len);
+ stickKnob.style.transform='translate('+dx*k+'px,'+dy*k+'px)';
+ keys['KeyA']=dx < -12; keys['KeyD']=dx > 12;
+ keys['KeyW']=dy < -15; keys['KeyS']=dy > 15;
+}
+function releaseStick(){stickPointer=null;setMobileAxis(0,0);}
+stickBase.addEventListener('pointerdown',e=>{if(gameState!=='PLAYING')return;e.preventDefault();initAudio();stickPointer=e.pointerId;stickBase.setPointerCapture(e.pointerId);const r=stickBase.getBoundingClientRect();setMobileAxis(e.clientX-r.left-r.width/2,e.clientY-r.top-r.height/2);});
+stickBase.addEventListener('pointermove',e=>{if(e.pointerId!==stickPointer)return;const r=stickBase.getBoundingClientRect();setMobileAxis(e.clientX-r.left-r.width/2,e.clientY-r.top-r.height/2);});
+['pointerup','pointercancel','lostpointercapture'].forEach(type=>stickBase.addEventListener(type,releaseStick));
+document.getElementById('jumpTouch').addEventListener('pointerdown',e=>{e.preventDefault();initAudio();if(gameState==='PLAYING')jumpBufferTimer=9;});
+const climbTouch=document.getElementById('climbTouch');
+climbTouch.addEventListener('pointerdown',e=>{e.preventDefault();initAudio();keys['KeyW']=true;});
+['pointerup','pointercancel','lostpointercapture'].forEach(type=>climbTouch.addEventListener(type,()=>keys['KeyW']=false));
+document.getElementById('dashTouch').addEventListener('pointerdown',e=>{
+ e.preventDefault();initAudio();if(gameState!=='PLAYING')return;
+ const tx=player.x+player.w/2+player.facing*DASH_MAX_DIST,ty=player.y+player.h/2;
+ mouse.x=tx-camera.x;mouse.y=ty-camera.y;mouse.worldX=tx;mouse.worldY=ty;mouse.inRange=true;performLightningDash();
+});
+if(window.matchMedia('(pointer:coarse)').matches||innerWidth<800)mobileControls.classList.add('active');
+window.addEventListener('resize',()=>{if(window.matchMedia('(pointer:coarse)').matches||innerWidth<800)mobileControls.classList.add('active');else mobileControls.classList.remove('active');});
+
 function performLightningDash() {
     if (!mouse.inRange) return;
-    const startX = player.x + player.w / 2;
-    const startY = player.y + player.h / 2;
-    const targetX = mouse.worldX;
-    const targetY = mouse.worldY;
-
-    playSound('dash');
-    shakeTime = 8;
-    shakeMag = 6;
-    lightningBolts.push({ x1: startX, y1: startY, x2: targetX, y2: targetY, life: 12 });
-
-    // Afterimage trail along dash path
-    for (let i = 0; i < 6; i++) {
-        const t = i / 6;
-        player.afterimages.push({
-            x: startX + (targetX - startX) * t - player.w / 2,
-            y: startY + (targetY - startY) * t - player.h / 2,
-            life: 14 + i * 2
-        });
+    const startX=player.x+player.w/2,startY=player.y+player.h/2;
+    const targetX=mouse.worldX,targetY=mouse.worldY;
+    let hitEnemy=null,nearestT=Infinity;
+    const vx=targetX-startX,vy=targetY-startY,len=vx*vx+vy*vy||1;
+    for(const e of enemies){
+        if(!segmentHitsRect(startX,startY,targetX,targetY,e,2))continue;
+        const ex=e.x+e.w/2,ey=e.y+e.h/2;
+        const t=Math.max(0,Math.min(1,((ex-startX)*vx+(ey-startY)*vy)/len));
+        if(t<nearestT){nearestT=t;hitEnemy=e;}
     }
-
-    // Check if clicking an enemy (One-shot kill + Recoil Bounce!)
-    if (mouse.targetType === 'enemy' && mouse.targetObj) {
-        const enemy = mouse.targetObj;
-        const dashDx = (enemy.x + enemy.w / 2) - startX;
-        const dashDy = (enemy.y + enemy.h / 2) - startY;
-        const dashDist = Math.hypot(dashDx, dashDy) || 1;
-        const recoilDirX = -(dashDx / dashDist);
-        const recoilDirY = -(dashDy / dashDist);
-
-        enemy.hp = 0; // One-shot kill!
-        enemy.hitFlash = 10;
-        hitStop = 6; // Crisp Sanabi hitstop!
-        comboCount++;
-        comboTimer = 180; // 3 seconds to chain combo
-        playSound('kill');
-
-        // Expanding shockwave ring on execution
-        shockwaves.push({
-            x: enemy.x + enemy.w / 2,
-            y: enemy.y + enemy.h / 2,
-            radius: 6,
-            maxRadius: 68,
-            life: 16,
-            color: '#38bdf8'
-        });
-
-        // Position player right next to the enemy and bounce slightly opposite to dash direction
-        player.x = enemy.x + enemy.w / 2 - player.w / 2 + recoilDirX * 14;
-        player.y = enemy.y - 6 + recoilDirY * 10;
-        player.vx = recoilDirX * 6.5;
-        player.vy = Math.min(-5.5, recoilDirY * 6.5 - 2.5);
-        player.wallCling = 0;
-
-        spawnParticles(enemy.x + enemy.w / 2, enemy.y + enemy.h / 2, '#38bdf8', 22);
-        spawnParticles(enemy.x + enemy.w / 2, enemy.y + enemy.h / 2, '#facc15', 18);
-        const label = comboCount > 1 ? `EXECUTE x${comboCount}!` : 'ELIMINATED!';
-        floatingTexts.push({ x: enemy.x - 10, y: enemy.y - 8, text: label, life: 36, color: comboCount > 1 ? '#f43f5e' : '#38bdf8' });
-
-        enemies = enemies.filter(e => e !== enemy);
-        updateHUD();
-        return;
+    playSound('dash');shakeTime=8;shakeMag=6;
+    lightningBolts.push({x1:startX,y1:startY,x2:targetX,y2:targetY,life:12});
+    for(let i=0;i<9;i++){const t=i/9;player.afterimages.push({x:startX+vx*t-player.w/2,y:startY+vy*t-player.h/2,life:12+i*2});}
+    if(hitEnemy){
+        const e=hitEnemy,ex=e.x+e.w/2,ey=e.y+e.h/2;
+        const dx=ex-startX,dy=ey-startY,d=Math.hypot(dx,dy)||1,rx=-dx/d,ry=-dy/d;
+        e.hp=0;e.hitFlash=10;hitStop=7;comboCount++;comboTimer=180;playSound('kill');
+        shockwaves.push({x:ex,y:ey,radius:6,maxRadius:78,life:18,color:'#38bdf8'});
+        player.x=ex-player.w/2+rx*14;player.y=e.y-player.h+10+ry*8;
+        player.vx=rx*5.2;player.vy=Math.min(-4.8,ry*5.2-2.1);player.wallCling=0;
+        spawnParticles(ex,ey,'#38bdf8',30);spawnParticles(ex,ey,'#facc15',20);
+        floatingTexts.push({x:e.x-10,y:e.y-8,text:comboCount>1?'EXECUTE x'+comboCount+'!':'ELIMINATED!',life:36,color:comboCount>1?'#f43f5e':'#38bdf8'});
+        enemies=enemies.filter(item=>item!==e);updateHUD();return;
     }
-
-    // Move to wall/object
-    player.x = Math.max(0, targetX - player.w / 2);
-    player.y = Math.max(0, targetY - player.h / 2);
-    player.vx = 0;
-    player.vy = 0;
-    player.wallCling = 0;
-    shockwaves.push({ x: targetX, y: targetY, radius: 4, maxRadius: 34, life: 10, color: '#7dd3fc' });
-    spawnParticles(targetX, targetY, '#7dd3fc', 14);
+    let safeX=player.x,safeY=player.y;
+    const steps=Math.max(1,Math.ceil(Math.hypot(vx,vy)/8));
+    for(let i=1;i<=steps;i++){
+        const nx=player.x+vx*i/steps,ny=player.y+vy*i/steps;
+        const probe={x:nx+3,y:ny+2,w:player.w-6,h:player.h-2};
+        if(walls.some(w=>rectIntersect(probe,w)))break;
+        safeX=nx;safeY=ny;
+    }
+    player.x=Math.max(0,safeX);player.y=Math.max(0,safeY);
+    player.vx=0;player.vy=0;player.wallCling=0;
+    shockwaves.push({x:player.x+player.w/2,y:player.y+player.h/2,radius:4,maxRadius:38,life:12,color:'#7dd3fc'});
+    spawnParticles(player.x+player.w/2,player.y+player.h/2,'#7dd3fc',18);
 }
 
 // ==========================================
@@ -1291,9 +1320,14 @@ function draw() {
             ctx.fillRect(bx, w.y + 12, 20, 8);
             if (w.h > 40) ctx.fillRect(bx + 6, w.y + 28, 16, 10);
         }
-        // Glowing sky-blue neon top rail
-        ctx.fillStyle = '#38bdf8';
-        ctx.fillRect(w.x, w.y, w.w, 4);
+        // Beveled steel edges, panel seams and tiny industrial fasteners.
+        ctx.fillStyle='#26364d';ctx.fillRect(w.x,w.y+4,w.w,3);
+        ctx.fillStyle='rgba(2,6,23,.72)';ctx.fillRect(w.x,w.y+w.h-5,w.w,5);
+        ctx.fillStyle='rgba(125,211,252,.12)';ctx.fillRect(w.x+2,w.y+7,Math.max(0,w.w-4),1);
+        for(let bx=w.x+10;bx<w.x+w.w-8;bx+=48){ctx.fillStyle='rgba(148,163,184,.26)';ctx.fillRect(bx,w.y+23,1,Math.max(0,w.h-31));ctx.fillStyle='#94a3b8';ctx.fillRect(bx+3,w.y+10,3,2);ctx.fillStyle='#0f172a';ctx.fillRect(bx+4,w.y+10,1,1);}
+        ctx.fillStyle='#0284c7';ctx.fillRect(w.x,w.y,w.w,5);
+        ctx.fillStyle='#bae6fd';ctx.fillRect(w.x,w.y,w.w,1);
+        ctx.fillStyle='rgba(56,189,248,.18)';ctx.fillRect(w.x,w.y+5,w.w,7);
         ctx.fillStyle = '#0284c7';
         ctx.fillRect(w.x, w.y + 4, w.w, 3);
         // Subtle neon frame outline

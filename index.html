@@ -41,6 +41,11 @@
             height: 100%;
             overflow: hidden;
         }
+        @media (pointer:coarse), (max-width:800px) {
+            body { display:flex; align-items:center; justify-content:center; background:#020617; }
+            #game-container { width:min(100vw, 960px); height:min(100dvh, 540px); aspect-ratio:16/9; }
+            canvas { width:100%; height:100%; }
+        }
 
         canvas { display:block; width:100%; height:100%; touch-action:none; }
         #mobileControls { display:none; position:absolute; inset:0; z-index:25; pointer-events:none; touch-action:none; }
@@ -49,8 +54,7 @@
         #stickKnob { position:absolute; width:58px; height:58px; left:37px; top:37px; border:2px solid #bae6fd; border-radius:50%; background:linear-gradient(145deg,rgba(56,189,248,.72),rgba(15,23,42,.9)); box-shadow:0 0 18px rgba(56,189,248,.55); }
         .touch-btn { position:absolute; display:flex; align-items:center; justify-content:center; border:2px solid rgba(125,211,252,.8); border-radius:50%; color:#e0f2fe; font:700 11px Orbitron,sans-serif; background:radial-gradient(circle at 35% 25%,rgba(56,189,248,.55),rgba(2,6,23,.92)); box-shadow:0 0 20px rgba(56,189,248,.28); }
         #jumpTouch { width:68px;height:68px;right:28px;bottom:42px; }
-        #dashTouch { width:82px;height:82px;right:104px;bottom:116px;border-color:#f0abfc;color:#fae8ff;background:radial-gradient(circle at 35% 25%,rgba(217,70,239,.55),rgba(2,6,23,.94)); }
-        #climbTouch { width:54px;height:54px;right:38px;bottom:128px;font-size:10px; }
+        
         @media (pointer:coarse),(max-width:800px) {
             #mobileControls.active { display:block; }
             #hud { padding:8px; }
@@ -60,11 +64,9 @@
             .scanlines { opacity:.45; }
         }
         @media (max-width:520px) {
-            #stickBase { width:118px;height:118px;left:14px;bottom:18px; }
-            #stickKnob { width:52px;height:52px;left:31px;top:31px; }
-            #jumpTouch { width:62px;height:62px;right:16px;bottom:25px; }
-            #dashTouch { width:72px;height:72px;right:82px;bottom:92px; }
-            #climbTouch { width:48px;height:48px;right:22px;bottom:105px; }
+            #stickBase { width:88px;height:88px;left:12px;bottom:12px; }
+            #stickKnob { width:42px;height:42px;left:21px;top:21px; }
+            #jumpTouch { width:58px;height:58px;right:14px;bottom:18px; }
         }
 
         /* CRT Scanline overlay for Sanabi cyberpunk feel */
@@ -113,8 +115,7 @@
     <div id="mobileControls" aria-label="모바일 게임 조작">
         <div id="stickBase" class="touch-pad"><div id="stickKnob"></div></div>
         <button id="jumpTouch" class="touch-btn" type="button">JUMP</button>
-        <button id="dashTouch" class="touch-btn" type="button">⚡ DASH</button>
-        <button id="climbTouch" class="touch-btn" type="button">W / S</button>
+        
     </div>
 
     <!-- Top HUD -->
@@ -259,7 +260,8 @@ let viewW = window.innerWidth;
 let viewH = window.innerHeight;
 let renderScale = Math.min(window.devicePixelRatio || 1, 2);
 function resize() {
-    viewW = window.innerWidth; viewH = window.innerHeight;
+    const bounds = canvas.getBoundingClientRect();
+    viewW = bounds.width || window.innerWidth; viewH = bounds.height || window.innerHeight;
     renderScale = Math.min(window.devicePixelRatio || 1, 2);
     canvas.width = Math.round(viewW * renderScale);
     canvas.height = Math.round(viewH * renderScale);
@@ -971,15 +973,9 @@ stickBase.addEventListener('pointermove',e=>{if(e.pointerId!==stickPointer)retur
 ['pointerup','pointercancel','lostpointercapture'].forEach(type=>stickBase.addEventListener(type,releaseStick));
 document.getElementById('jumpTouch').addEventListener('pointerdown',e=>{e.preventDefault();initAudio();if(gameState==='PLAYING')jumpBufferTimer=9;});
 const climbTouch=document.getElementById('climbTouch');
-climbTouch.addEventListener('pointerdown',e=>{e.preventDefault();initAudio();keys['KeyW']=true;});
-['pointerup','pointercancel','lostpointercapture'].forEach(type=>climbTouch.addEventListener(type,()=>keys['KeyW']=false));
-document.getElementById('dashTouch').addEventListener('pointerdown',e=>{
- e.preventDefault();initAudio();if(gameState!=='PLAYING')return;
- const tx=player.x+player.w/2+player.facing*DASH_MAX_DIST,ty=player.y+player.h/2;
- mouse.x=tx-camera.x;mouse.y=ty-camera.y;mouse.worldX=tx;mouse.worldY=ty;mouse.inRange=true;performLightningDash();
-});
+// Mobile: joystick + jump only. Tap the playfield to perform the lightning dash.
 if(window.matchMedia('(pointer:coarse)').matches||innerWidth<800)mobileControls.classList.add('active');
-window.addEventListener('resize',()=>{if(window.matchMedia('(pointer:coarse)').matches||innerWidth<800)mobileControls.classList.add('active');else mobileControls.classList.remove('active');});
+window.addEventListener('resize',()=>{resize();if(window.matchMedia('(pointer:coarse)').matches||innerWidth<800)mobileControls.classList.add('active');else mobileControls.classList.remove('active');});
 
 function performLightningDash() {
     if (!mouse.inRange) return;

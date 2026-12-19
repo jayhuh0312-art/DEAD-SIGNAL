@@ -1,339 +1,1416 @@
-<!doctype html>
-<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><meta name="theme-color" content="#050912"><title>DEAD SIGNAL</title>
-<style>
-*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#03060c;color:#d9f7ff;font-family:ui-monospace,Consolas,monospace}body{display:grid;place-items:center;background:radial-gradient(ellipse at 50% 40%,#20394c 0%,#091521 45%,#02050a 82%)}#shell{position:relative;width:min(100vw,calc(100vh * 16 / 9));aspect-ratio:16/9;max-height:100vh;overflow:hidden;border:1px solid #5b8295;box-shadow:0 0 110px #000,0 0 65px #087eaa55,inset 0 0 45px #59dfff12;background:#07111c}canvas{width:100%;height:100%;display:block;image-rendering:auto;cursor:none}#aim{position:absolute;left:0;top:0;width:24px;height:24px;z-index:5;pointer-events:none;transform:translate(-50%,-50%);display:none}#aim svg{width:100%;height:100%;overflow:visible}#aim path{fill:none;stroke:#83eaff;stroke-width:1.6;stroke-linecap:square;stroke-linejoin:miter}#aim .core{fill:#83eaff}#aim .ring{fill:none;stroke:#83eaff;stroke-width:1.2;transform-origin:18px 18px}#aim .ring-a{animation:aimspin 2.8s linear infinite}#aim .ring-b{animation:aimspin 4.5s linear infinite reverse}#aim.out path,#aim.out .core,#aim.out .ring{stroke:#89939d;fill:#89939d}#aim.out .ring{fill:none}@keyframes aimspin{to{transform:rotate(360deg)}}#hud{position:absolute;inset:0;pointer-events:none;text-shadow:0 2px 5px #000}#brand{position:absolute;left:3%;top:4%;font-size:clamp(10px,1.1vw,15px);letter-spacing:.3em;color:#91eaff}#stage{position:absolute;right:3%;top:4%;text-align:right;font-size:clamp(10px,1vw,14px);letter-spacing:.13em;color:#c4e8f4}#hint{position:absolute;left:3%;bottom:4%;font-size:clamp(9px,.85vw,12px);color:#91adbd}#toast{position:absolute;left:50%;top:15%;transform:translateX(-50%);font-size:clamp(11px,1.2vw,17px);letter-spacing:.25em;color:#9beeff;opacity:0;transition:opacity .25s;white-space:nowrap}#overlay{position:absolute;inset:0;display:grid;place-items:center;background:linear-gradient(135deg,#020811ef,#071827df 52%,#020811f2);backdrop-filter:blur(9px);text-align:center}#panel{padding:clamp(20px,4vw,42px);border:1px solid #5798ad;background:linear-gradient(145deg,#10283bee,#050d17f8);box-shadow:0 0 90px #12bce544,inset 0 1px #c4f6ff22;max-width:90%}#panel h1{font-size:clamp(27px,5vw,58px);letter-spacing:.2em;margin:0;color:#b4f1ff;text-shadow:0 0 25px #28c9ff88}#panel p{color:#a5bfcd;font-size:clamp(10px,1.15vw,14px);line-height:1.9}button{margin-top:12px;padding:12px 30px;border:1px solid #82eaff;background:#0b2a3b;color:#d8faff;font:inherit;letter-spacing:.2em;cursor:pointer}button:hover{background:#12465b;box-shadow:0 0 25px #22bde966}#progress{height:3px;background:#152b39;margin-top:20px}#bar{height:100%;width:0;background:#71e5ff;box-shadow:0 0 12px #71e5ff}
-</style></head><body><div id="shell"><canvas id="game" width="2560" height="1440"></canvas><div id="aim" aria-hidden="true"><svg viewBox="0 0 36 36"><path d="M5 12V5h7 M24 5h7v7 M31 24v7h-7 M12 31H5v-7" /><rect class="core" x="16" y="16" width="4" height="4"/><rect class="ring ring-a" x="10" y="10" width="16" height="16"/><rect class="ring ring-b" x="6" y="6" width="24" height="24"/></svg></div><div id="hud"><div id="brand">D E A D&nbsp; S I G N A L</div><div id="stage">STAGE <span id="stageNo">01</span> / 10<br><span id="status">SIGNAL STABLE</span></div><div id="hint">A / D 또는 ← / → 이동　 SPACE 점프　 마우스 조준 + 좌클릭 전기 이동　 R 재시작</div><div id="toast">SIGNAL LOCKED</div></div><div id="overlay"><div id="panel"><h1>DEAD SIGNAL</h1><p>TV WORLD // MANAGEMENT DEPARTMENT<br>TV 세계의 방송 사고를 처리하는 관리부. 그곳의 가장 오래된 직원은 너였다.<br>정체불명의 대형 사고로 동료들은 모두 사라졌고, 이제 남은 사람은 너 하나뿐이다.</p><p>문제의 근원인 각 채널로 향해 방송을 망가뜨린 원인을 찾아라.<br>그리고 죽은 신호의 진실을 밝혀라.</p><p>이동: A / D 또는 방향키 · 점프: SPACE<br>사거리 안의 하늘색 조준점을 클릭하면 전기 이동</p><button id="start">INITIALIZE</button><div id="progress"><div id="bar"></div></div></div></div></div>
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DEAD SIGNAL — 픽셀 파쿠르 액션</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&display=swap');
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+        }
+        
+        body {
+            background-color: #050811;
+            color: #e2e8f0;
+            font-family: 'Orbitron', sans-serif;
+            overflow: hidden;
+            height: 100vh;
+            width: 100vw;
+            display: flex;
+            flex-direction: column;
+            cursor: default;
+        }
+
+        body.playing {
+            cursor: none; /* Hide default cursor only during active gameplay */
+        }
+
+        #titleScreen, #messageModal {
+            cursor: default;
+        }
+
+        #game-container {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+
+        /* CRT Scanline overlay for Sanabi cyberpunk feel */
+        .scanlines {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(
+                to bottom,
+                rgba(255, 255, 255, 0),
+                rgba(255, 255, 255, 0) 50%,
+                rgba(0, 0, 0, 0.15) 50%,
+                rgba(0, 0, 0, 0.15)
+            );
+            background-size: 100% 4px;
+            pointer-events: none;
+            z-index: 10;
+        }
+
+        .hud-glow {
+            text-shadow: 0 0 8px rgba(56, 189, 248, 0.8);
+        }
+
+        .btn-cyber {
+            background: rgba(14, 165, 233, 0.15);
+            border: 2px solid #38bdf8;
+            box-shadow: 0 0 12px rgba(56, 189, 248, 0.4), inset 0 0 8px rgba(56, 189, 248, 0.2);
+            transition: all 0.15s ease;
+            cursor: pointer;
+        }
+
+        .btn-cyber:hover {
+            background: rgba(56, 189, 248, 0.35);
+            transform: scale(1.05);
+            box-shadow: 0 0 20px rgba(56, 189, 248, 0.8);
+        }
+    </style>
+</head>
+<body>
+
+<div id="game-container">
+    <canvas id="gameCanvas"></canvas>
+    <div class="scanlines"></div>
+
+    <!-- Top HUD -->
+    <div id="hud" class="absolute top-0 left-0 w-full p-4 flex justify-between items-start pointer-events-none z-20">
+        <div class="flex flex-col gap-2">
+            <div class="flex items-center gap-3">
+                <span class="text-sky-400 text-xl font-bold hud-glow">STAGE <span id="stageNum">01</span>/10</span>
+                <span class="text-xs px-2 py-1 rounded bg-slate-900/80 border border-sky-500/40 text-sky-300" id="enemiesLeft">TARGETS: 0</span>
+                <span id="comboHud" class="hidden text-xs px-2 py-1 rounded bg-rose-950/80 border border-rose-400 text-rose-300 font-bold hud-glow">COMBO x1</span>
+            </div>
+        </div>
+
+        <div class="flex flex-col items-end gap-1 text-right">
+            <div class="text-[11px] text-slate-300 bg-slate-900/75 px-3 py-1.5 rounded border border-slate-700/80">
+                <span class="text-sky-400">A/D</span> 이동 | <span class="text-sky-400">SPACE</span> 점프 | <span class="text-sky-400">W/S</span> 벽 오르내리기 | <span class="text-sky-400">좌클릭</span> 푸른 번개 돌진/공격
+            </div>
+            <div class="text-[10px] text-yellow-300/90" id="stageName">SECTOR 01: RELAY TOWER</div>
+        </div>
+    </div>
+
+    <!-- Bottom-Right Pixel Hearts HUD (5 Lives) -->
+    <div id="heartsContainer" class="absolute bottom-5 right-5 flex items-center gap-2 z-20 pointer-events-none bg-slate-950/60 px-3 py-2 rounded border border-pink-400/40 backdrop-blur-sm">
+        <!-- Pixel hearts injected via JS -->
+    </div>
+
+    <!-- Start / Title Screen -->
+    <div id="titleScreen" class="absolute inset-0 bg-slate-950/90 flex flex-col items-center justify-center z-30">
+        <div class="text-center mb-8">
+            <div class="text-sky-400 text-xs tracking-[0.3em] mb-2">MANAGEMENT DEPARTMENT // LAST OPERATOR</div>
+            <h1 class="text-4xl md:text-6xl font-bold text-white hud-glow mb-3">DEAD SIGNAL</h1>
+            <p class="text-lime-400 text-xs md:text-sm">2D 픽셀 사이버펑크 파쿠르 액션</p>
+        </div>
+        <button id="startBtn" class="btn-cyber text-sky-300 px-8 py-3 rounded text-lg font-bold tracking-wider">
+            PLAY GAME
+        </button>
+    </div>
+
+    <!-- Stage Clear / Game Over / Victory Overlay -->
+    <div id="messageModal" class="hidden absolute inset-0 bg-slate-950/85 flex flex-col items-center justify-center z-30">
+        <h2 id="modalTitle" class="text-3xl md:text-5xl font-bold text-sky-400 hud-glow mb-4">STAGE CLEAR</h2>
+        <p id="modalSub" class="text-slate-300 text-sm mb-6">신호 동기화 완료</p>
+        <button id="modalBtn" class="btn-cyber text-sky-300 px-8 py-3 rounded text-base font-bold">
+            NEXT STAGE
+        </button>
+    </div>
+</div>
+
 <script>
-(()=>{
-const c=document.querySelector('#game'),g=c.getContext('2d'),aim=document.querySelector('#aim');g.imageSmoothingEnabled=true;g.setTransform(8/3,0,0,8/3,0,0);const W=960,H=540,stageNo=document.querySelector('#stageNo'),status=document.querySelector('#status'),toast=document.querySelector('#toast'),overlay=document.querySelector('#overlay'),btn=document.querySelector('#start'),bar=document.querySelector('#bar');
-const S=[
-['BOOT SEQUENCE',[[0,460,180,80],[225,410,100,18],[380,350,100,18],[535,390,95,18],[690,325,105,18],[855,460,145,80]],[[300,448,35,12],[570,428,35,12],[745,448,35,12]],1100],
-['SERVICE TUNNEL',[[0,460,125,80],[170,405,90,18],[310,345,90,18],[455,395,90,18],[600,325,100,18],[760,375,95,18],[930,460,140,80]],[[185,393,35,12],[470,383,35,12],[780,363,35,12]],1190],
-['POWER GRID',[[0,460,150,80],[190,390,75,18],[315,310,75,18],[445,365,80,18],[585,275,85,18],[725,350,80,18],[875,285,80,18],[1035,460,150,80]],[[205,378,35,12],[465,353,35,12],[745,338,35,12],[895,273,25,12]],1280],
-['FALLEN SERVER',[[0,460,120,80],[160,410,70,18],[275,350,70,18],[390,290,70,18],[505,350,70,18],[620,410,70,18],[735,345,70,18],[850,285,70,18],[1000,460,150,80]],[[175,398,25,12],[405,278,25,12],[635,398,25,12],[865,273,25,12]],1230],
-['NEON SHAFT',[[0,460,135,80],[175,385,65,18],[285,300,65,18],[395,215,65,18],[505,300,65,18],[615,385,65,18],[725,300,65,18],[835,215,65,18],[990,460,150,80]],[[190,373,25,12],[410,203,25,12],[630,373,25,12],[850,203,25,12]],1220],
-['STATIC RAIN',[[0,460,110,80],[150,420,70,18],[270,365,70,18],[390,310,70,18],[510,365,70,18],[630,310,70,18],[750,365,70,18],[870,420,70,18],[1030,460,150,80]],[[165,408,25,12],[405,298,25,12],[645,298,25,12],[885,408,25,12]],1260],
-['CORE ACCESS',[[0,460,155,80],[195,385,65,18],[300,445,65,18],[405,345,65,18],[510,260,65,18],[615,345,65,18],[720,250,65,18],[825,330,65,18],[970,460,170,80]],[[210,373,25,12],[525,248,25,12],[735,238,25,12],[840,318,25,12]],1200],
-['BROKEN SIGNAL',[[0,460,110,80],[145,405,55,18],[240,330,55,18],[335,405,55,18],[430,315,55,18],[525,390,55,18],[620,300,55,18],[715,380,55,18],[810,295,55,18],[950,460,160,80]],[[155,393,22,12],[440,303,22,12],[725,368,22,12],[820,283,22,12]],1180],
-['LAST TRANSMISSION',[[0,460,120,80],[155,390,55,18],[250,315,55,18],[345,390,55,18],[440,285,55,18],[535,365,55,18],[630,265,55,18],[725,350,55,18],[820,250,55,18],[960,460,170,80]],[[165,378,22,12],[450,273,22,12],[640,253,22,12],[830,238,22,12]],1190],
-['DEAD AIR',[[0,460,100,80],[135,405,50,18],[225,330,50,18],[315,255,50,18],[405,330,50,18],[495,240,50,18],[585,325,50,18],[675,235,50,18],[765,320,50,18],[855,245,50,18],[1010,460,180,80]],[[145,393,20,12],[325,243,20,12],[505,228,20,12],[685,223,20,12],[865,233,20,12]],1260]
-].map(a=>({name:a[0],plats:a[1],haz:a[2],goal:a[3]}));
-let level=0,player,cam=0,keys={},mouse={x:0,y:0,inside:false},running=false,win=false,parts=[],time=0,decor=[];
-const RANGE=220;
-function cur(){return S[level]}function reset(){player={x:35,y:382,vx:0,vy:0,w:42,h:78,on:false,dead:false,dash:null,face:1};cam=0;parts=[];win=false;stageNo.textContent=String(level+1).padStart(2,'0');status.textContent='SIGNAL STABLE'}
-function wm(){return{x:mouse.x+cam,y:mouse.y}}function valid(){let m=wm();return Math.hypot(m.x-(player.x+21),m.y-(player.y+39))<=RANGE}
-function burst(x,y,n=35){for(let i=0;i<n;i++){let a=Math.random()*Math.PI*2,v=1+Math.random()*6;parts.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,life:18+Math.random()*28,max:46,size:1+Math.random()*3})}}
-function dash(){if(!running||player.dash||!valid()||player.dead)return;let m=wm(),dx=m.x-(player.x+21),dy=m.y-(player.y+39),d=Math.hypot(dx,dy);if(d<12)return;let tx=player.x+21+dx/d*Math.min(d,RANGE),ty=player.y+39+dy/d*Math.min(d,RANGE);player.dash={sx:player.x,sy:player.y,tx:tx-21,ty:ty-39,t:0,duration:Math.max(7,Math.min(15,d/24)),angle:Math.atan2(dy,dx)};player.vx=player.vy=0;burst(player.x+21,player.y+39,28);status.textContent='ELECTRIC TRANSIT'}
-function die(){if(player.dead)return;player.dead=true;status.textContent='SIGNAL LOST';burst(player.x+21,player.y+39,45);setTimeout(()=>{if(running&&!win)reset()},650)}
-function move(){if(!running||player.dead||win)return;if(player.dash){let q=player.dash;q.t++;let p=Math.min(1,q.t/q.duration),e=1-Math.pow(1-p,3);player.x=q.sx+(q.tx-q.sx)*e;player.y=q.sy+(q.ty-q.sy)*e;if(q.t>=q.duration){player.x=q.tx;player.y=q.ty;player.dash=null;burst(player.x+21,player.y+39,42);status.textContent='SIGNAL STABLE'}return}
-let dir=(keys.ArrowRight||keys.KeyD?1:0)-(keys.ArrowLeft||keys.KeyA?1:0);if(dir)player.face=dir;
-const previousX=player.x,previousFeet=player.y+player.h,wasGrounded=player.on;
-player.vx+=(dir*3.35-player.vx)*.38;player.x+=player.vx;
-player.on=false;
-// Gentle auto-step: when walking into a nearby raised platform, smoothly step onto it
-// instead of snagging against its vertical side. Large gaps still require jumping.
-if(dir&&wasGrounded){
- let best=null;
- for(const p of cur().plats){
-  const rise=previousFeet-p[1];
-  const overlaps=player.x+player.w>p[0]+3&&player.x<p[0]+p[2]-3;
-  const approached=dir>0?previousX+player.w<=p[0]+10&&player.x+player.w>p[0]:previousX>=p[0]+p[2]-10&&player.x<p[0]+p[2];
-  if(overlaps&&approached&&rise>=4&&rise<=54&&(!best||p[1]<best[1]))best=p;
- }
- if(best){player.y=best[1]-player.h;player.vy=0;player.on=true;player.vx*=.72}
+// ==========================================
+// 1. AUDIO ENGINE (Procedural Web Audio API)
+// ==========================================
+const AudioCtx = window.AudioContext || window.webkitAudioContext;
+let audioCtx;
+
+function initAudio() {
+    if (!audioCtx) audioCtx = new AudioCtx();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
 }
-let old=player.y;player.vy=Math.min(10,player.vy+.48);player.y+=player.vy;const stepped=player.on;
-for(let p of cur().plats){if(player.x+player.w>p[0]&&player.x<p[0]+p[2]&&old+player.h<=p[1]+3&&player.y+player.h>=p[1]&&player.vy>=0){player.y=p[1]-player.h;player.vy=0;player.on=true}}
-if(stepped&&player.vy>=0)player.on=true;
-if(player.x<0)player.x=0;if(player.y>H+100)die();for(let h of cur().haz)if(player.x+player.w>h[0]&&player.x<h[0]+h[2]&&player.y+player.h>h[1]&&player.y<h[1]+h[3])die();
-if(player.x+player.w>=cur().goal){if(level<9){level++;reset();toast.textContent='SIGNAL ACQUIRED  /  STAGE '+String(level+1).padStart(2,'0');toast.style.opacity=1;setTimeout(()=>toast.style.opacity=0,1200)}else{win=true;running=false;overlay.style.display='grid';document.querySelector('#panel h1').textContent='SIGNAL RESTORED';document.querySelector('#panel p').innerHTML='ALL 10 STAGES CLEARED<br>DEAD SIGNAL // END OF DEMO';btn.textContent='PLAY AGAIN';bar.style.width='100%'}}
-}
-function rect(x,y,w,h,col){g.fillStyle=col;g.fillRect(Math.round(x),Math.round(y),Math.round(w),Math.round(h))}
-function sceneRand(n){const v=Math.sin(n*127.1+level*311.7)*43758.5453;return v-Math.floor(v)}
-function bg(){
- const palettes=[
-  ['#07111d','#142a39','#244456','#59cde8'],['#080f1a','#172838','#30485a','#82d8ed'],
-  ['#07131d','#123344','#1e5262','#55e6e0'],['#0a101c','#202b3d','#39465b','#8aa8bd'],
-  ['#10101d','#29253b','#51435a','#c58c9d'],['#07151d','#163b43','#28636a','#75e5d0'],
-  ['#080e19','#18283b','#304e68','#6bc5ff'],['#0b101c','#25273a','#44485b','#b5a0cb'],
-  ['#0a111d','#1c3040','#36566a','#78d8ec'],['#080b15','#182136','#30415a','#a3c6dc']
- ];
- const p=palettes[level]||palettes[0];
- rect(0,0,W,H,p[0]);
- let sky=g.createLinearGradient(0,0,0,H);sky.addColorStop(0,p[0]);sky.addColorStop(.58,p[1]);sky.addColorStop(1,'#050a12');g.fillStyle=sky;g.fillRect(0,0,W,H);
- // Deep, irregular skyline: each stage has its own silhouettes rather than a repeating wall tile.
- for(let layer=0;layer<3;layer++){
-  const speed=[.10,.23,.43][layer],base=[365,425,475][layer],step=[150,112,84][layer];
-  for(let i=-3;i<18;i++){
-   const seed=i+level*37+layer*101,raw=i*step-cam*speed;
-   const x=((raw%(step*22))+(step*22))%(step*22)-step*2;
-   const w=step*(.48+sceneRand(seed+4)*.72),h=70+sceneRand(seed+9)*(layer===0?210:150);
-   const top=base-h;
-   let building=g.createLinearGradient(x,top,x+w,base);building.addColorStop(0,layer===0?'#102333':layer===1?'#142b3b':'#1b3445');building.addColorStop(.55,layer===0?'#091725':'#0b1b29');building.addColorStop(1,'#050d17');
-   g.fillStyle=building;g.fillRect(x,top,w,h);
-   g.fillStyle=layer===0?'#284456':'#35586a';g.globalAlpha=.36;g.fillRect(x+3,top+5,2,h-8);g.globalAlpha=1;
-   // Irregular roof machinery, aerials and broken gantries.
-   if(sceneRand(seed+2)>.42){g.fillStyle='#142b3b';g.fillRect(x+w*.18,top-8,w*.52,8);g.fillRect(x+w*.34,top-23,3,15);g.fillRect(x+w*.7,top-16,2,8)}
-   if(sceneRand(seed+6)>.58){g.strokeStyle='#2d6073';g.lineWidth=2;g.beginPath();g.moveTo(x+w*.12,top+18);g.lineTo(x+w*.12,top+58);g.lineTo(x+w*.82,top+58);g.stroke()}
-   for(let wy=top+17;wy<base-15;wy+=19+sceneRand(seed+wy)*8){
-    for(let wx=x+9;wx<x+w-7;wx+=13){
-     if(sceneRand(seed+wx*2+wy)>.53){g.fillStyle=p[3];g.globalAlpha=.08+sceneRand(seed+wx+wy)*.22;g.fillRect(wx,wy,3+sceneRand(wx)*5,2);g.globalAlpha=1}
+
+function playSound(type) {
+    if (!audioCtx) return;
+    const now = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+
+    if (type === 'dash') {
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(600, now);
+        osc.frequency.exponentialRampToValueAtTime(1400, now + 0.08);
+        osc.frequency.exponentialRampToValueAtTime(200, now + 0.18);
+        gain.gain.setValueAtTime(0.18, now);
+        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.18);
+        osc.start(now);
+        osc.stop(now + 0.18);
+    } else if (type === 'jump') {
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(180, now);
+        osc.frequency.exponentialRampToValueAtTime(420, now + 0.12);
+        gain.gain.setValueAtTime(0.12, now);
+        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.12);
+        osc.start(now);
+        osc.stop(now + 0.12);
+    } else if (type === 'hit') {
+        osc.type = 'square';
+        osc.frequency.setValueAtTime(220, now);
+        osc.frequency.exponentialRampToValueAtTime(50, now + 0.15);
+        gain.gain.setValueAtTime(0.25, now);
+        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.15);
+        osc.start(now);
+        osc.stop(now + 0.15);
+    } else if (type === 'kill') {
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(320, now);
+        osc.frequency.exponentialRampToValueAtTime(880, now + 0.06);
+        osc.frequency.exponentialRampToValueAtTime(90, now + 0.22);
+        gain.gain.setValueAtTime(0.28, now);
+        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.22);
+        osc.start(now);
+        osc.stop(now + 0.22);
+    } else if (type === 'hurt') {
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(140, now);
+        osc.frequency.exponentialRampToValueAtTime(40, now + 0.28);
+        gain.gain.setValueAtTime(0.3, now);
+        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.28);
+        osc.start(now);
+        osc.stop(now + 0.28);
+    } else if (type === 'shoot') {
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(880, now);
+        osc.frequency.exponentialRampToValueAtTime(300, now + 0.15);
+        gain.gain.setValueAtTime(0.08, now);
+        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.15);
+        osc.start(now);
+        osc.stop(now + 0.15);
+    } else if (type === 'clear') {
+        osc.type = 'triangle';
+        [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
+            const o = audioCtx.createOscillator();
+            const g = audioCtx.createGain();
+            o.connect(g);
+            g.connect(audioCtx.destination);
+            o.type = 'triangle';
+            o.frequency.setValueAtTime(freq, now + i * 0.08);
+            g.gain.setValueAtTime(0.12, now + i * 0.08);
+            g.gain.exponentialRampToValueAtTime(0.01, now + i * 0.08 + 0.25);
+            o.start(now + i * 0.08);
+            o.stop(now + i * 0.08 + 0.25);
+        });
     }
-   }
-  }
- }
- // Distant signal haze and broad volumetric shafts.
- const haze=g.createRadialGradient(W*.52,245,15,W*.52,245,410);haze.addColorStop(0,p[3]+'25');haze.addColorStop(1,p[3]+'00');g.fillStyle=haze;g.fillRect(0,30,W,H-30);
- for(let i=0;i<5;i++){
-  const x=((i*231-cam*.17+1400)%1400)-180,w=35+sceneRand(i+level*9)*75;
-  const beam=g.createLinearGradient(x,65,x+w,460);beam.addColorStop(0,p[3]+'00');beam.addColorStop(.5,p[3]+'10');beam.addColorStop(1,p[3]+'00');
-  g.fillStyle=beam;g.beginPath();g.moveTo(x,65);g.lineTo(x+w*.35,65);g.lineTo(x+w*1.7,460);g.lineTo(x+w*.7,460);g.closePath();g.fill();
- }
- // Sparse drifting dust, anchored to world space for natural parallax.
- for(let i=0;i<95;i++){let wx=(i*173+sceneRand(i+level*5)*1000),x=(wx-cam*.31)%W,y=(i*67+time*(.08+(i%4)*.025))%H;g.globalAlpha=.12+(i%5)*.035;g.fillStyle=i%7===0?'#e3faff':p[3];g.fillRect(x,y,1+(i%3===0),1+(i%3===0))}
- g.globalAlpha=1;
-}
-function drawFacility(){
- const palettes=[['#203b4b','#5bdcf1','#f2a85e'],['#263b4b','#85d8ee','#e8b879'],['#17424d','#58e6d7','#d7bd76'],['#30394a','#93a9c0','#d6a58d'],['#403349','#d29bb0','#ffbb7b'],['#20505a','#76e6d2','#d4c17b'],['#233d55','#77cfff','#f0bd77'],['#34354a','#b7a0d0','#e3a37c'],['#29475a','#7bd9ec','#f4c17f'],['#28364b','#a5cbe0','#ff8f91']];
- const p=palettes[level]||palettes[0];
- // Large structural ribs with deliberately varied spacing and silhouettes.
- for(let i=-2;i<11;i++){
-  const wx=i*137+sceneRand(i+level*17)*48,x=wx-cam*.68;
-  const h=260+sceneRand(i*3+level*11)*170,w=18+sceneRand(i+9)*22,top=480-h;
-  const metal=g.createLinearGradient(x,0,x+w,0);metal.addColorStop(0,'#050d16');metal.addColorStop(.22,p[0]);metal.addColorStop(.52,'#101e2b');metal.addColorStop(.8,'#385366');metal.addColorStop(1,'#07111b');
-  g.fillStyle=metal;g.fillRect(x,top,w,h);
-  g.fillStyle='#8ca9b8';g.globalAlpha=.3;g.fillRect(x+3,top+3,2,h-6);g.globalAlpha=1;
-  g.fillStyle='#0a1722';g.fillRect(x-8,top+5,w+16,7);g.fillStyle='#3c6073';g.fillRect(x-8,top+5,w+16,2);
-  for(let j=0;j<3;j++){const yy=top+28+j*(h-60)/3;g.fillStyle='#142c3d';g.fillRect(x+5,yy,w-10,20);g.fillStyle=p[1];g.globalAlpha=.32;g.fillRect(x+7,yy+3,2,14);g.globalAlpha=1}
-  if(i%2===0){g.strokeStyle='#284c60';g.lineWidth=5;g.beginPath();g.moveTo(x+w,top+65);g.lineTo(x+w+45,top+65);g.lineTo(x+w+45,top+170);g.stroke();g.fillStyle=p[1];g.globalAlpha=.55;g.fillRect(x+w+39,top+162,12,3);g.globalAlpha=1}
- }
- // Overhead cable trays and suspended conduits.
- for(let i=0;i<5;i++){
-  const x=i*245-cam*.84-30,y=48+(i%3)*23;
-  const pipe=g.createLinearGradient(0,y,0,y+16);pipe.addColorStop(0,'#688293');pipe.addColorStop(.25,'#263f50');pipe.addColorStop(1,'#08121d');
-  g.fillStyle=pipe;g.fillRect(x,y,190,13);g.fillStyle='#8aa6b5';g.globalAlpha=.45;g.fillRect(x,y,190,1);g.globalAlpha=1;
-  for(let j=0;j<4;j++){g.fillStyle='#101e2b';g.fillRect(x+22+j*48,y+12,4,45+(j%2)*30);g.fillStyle=p[1];g.globalAlpha=.5;g.fillRect(x+20+j*48,y+48+(j%2)*30,8,2);g.globalAlpha=1}
- }
- // Distinct machinery clusters, warning panels and industrial lamps.
- for(let i=0;i<7;i++){
-  const x=((i*181+sceneRand(i+level*23)*75-cam*.92)%1450+1450)%1450-150;
-  const y=170+sceneRand(i*7+level)*145,w=45+sceneRand(i+12)*65,h=55+sceneRand(i+21)*80;
-  g.fillStyle='#050d16';g.fillRect(x+5,y+7,w,h);
-  const casing=g.createLinearGradient(x,y,x+w,y+h);casing.addColorStop(0,'#496477');casing.addColorStop(.22,'#1d3548');casing.addColorStop(1,'#08131f');g.fillStyle=casing;g.fillRect(x,y,w,h);
-  g.strokeStyle='#66899b';g.globalAlpha=.55;g.lineWidth=1;g.strokeRect(x+3,y+3,w-6,h-6);g.globalAlpha=1;
-  g.fillStyle='#07111b';g.fillRect(x+9,y+12,w-18,h*.43);
-  for(let k=0;k<3;k++){g.fillStyle=k===0?p[1]:k===1?'#f5bd70':'#7d9aaa';g.globalAlpha=.65;g.fillRect(x+12+k*12,y+18,5,3);g.globalAlpha=1}
-  g.fillStyle=p[2];g.globalAlpha=.85;g.fillRect(x+w-12,y+10,4,Math.max(10,h*.45));g.globalAlpha=1;
-  g.fillStyle='#9bb6c3';g.fillRect(x+7,y+h-9,w-14,2);
- }
- // Suspended lamps cast differently colored pools onto the structure.
- for(let i=0;i<6;i++){
-  const x=((i*213-cam*.78+1500)%1500)-120,y=120+(i%3)*42;
-  const glow=g.createRadialGradient(x,y,2,x,y,105);glow.addColorStop(0,p[2]+'32');glow.addColorStop(1,p[2]+'00');g.fillStyle=glow;g.fillRect(x-105,y,210,220);
-  g.fillStyle='#172b39';g.fillRect(x-10,y-7,20,9);g.fillStyle=p[2];g.shadowColor=p[2];g.shadowBlur=20;g.fillRect(x-4,y,8,4);g.shadowBlur=0;
-  g.strokeStyle='#355365';g.lineWidth=2;g.beginPath();g.moveTo(x,y-30);g.lineTo(x,y-7);g.stroke();
- }
- // Large, stage-specific silhouettes: tanks, server stacks, reactor columns.
- for(let i=0;i<3;i++){
-  const x=((i*337+level*91-cam*.5+1800)%1800)-220,y=330+(i%2)*35,w=105+sceneRand(i+level*31)*95,h=105+sceneRand(i+level*43)*90;
-  g.fillStyle='#07111b';g.fillRect(x+8,y+8,w,h);
-  g.fillStyle='#142b3d';g.fillRect(x,y,w,h);
-  g.fillStyle=p[0];g.fillRect(x+5,y+5,w-10,5);
-  for(let k=0;k<5;k++){g.fillStyle='#233f51';g.fillRect(x+12+k*17,y+20,10,h-32);g.fillStyle=p[1];g.globalAlpha=.22+(k%2)*.12;g.fillRect(x+15+k*17,y+26,2,h-45);g.globalAlpha=1}
-  g.fillStyle='#516e80';g.fillRect(x-5,y+h-5,w+10,5);
- }
-}
-const heroArt=new Image();
-heroArt.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 140 210">
-<defs>
- <linearGradient id="box" x2="0" y2="1"><stop stop-color="#526b7c"/><stop offset=".35" stop-color="#182b3b"/><stop offset="1" stop-color="#050b13"/></linearGradient>
- <linearGradient id="coat" x2="1" y2="1"><stop stop-color="#526e83"/><stop offset=".5" stop-color="#203b52"/><stop offset="1" stop-color="#0d1c2a"/></linearGradient>
- <linearGradient id="vest" x2="0" y2="1"><stop stop-color="#f1ff9d"/><stop offset=".5" stop-color="#c2e957"/><stop offset="1" stop-color="#789b31"/></linearGradient>
- <linearGradient id="trouser" x2="1" y2="0"><stop stop-color="#101d2b"/><stop offset=".5" stop-color="#30485a"/><stop offset="1" stop-color="#0a1420"/></linearGradient>
- <filter id="glow"><feGaussianBlur stdDeviation="3" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
-</defs>
-<!-- Two antennae on a compact black set-top-box head -->
-<path d="M43 32 35 7q-2-7 5-8 6-1 8 6l7 27M91 32 99 7q2-7 8-5 6 2 3 8l-9 25" fill="none" stroke="#080e16" stroke-width="9" stroke-linecap="round"/>
-<path d="m37 7 9 25M101 8l-9 24" fill="none" stroke="#8297a5" stroke-width="2"/>
-<path d="M27 29q0-7 8-7h62q9 0 9 8v43q0 9-9 9H36q-9 0-9-9z" fill="#03070d" opacity=".65"/>
-<rect x="25" y="23" width="82" height="61" rx="9" fill="url(#box)" stroke="#6b8494" stroke-width="2"/>
-<path d="M32 31q0-3 5-3h58q5 0 5 5v35q0 5-5 5H37q-5 0-5-5z" fill="#172b3b" stroke="#3d596c"/>
-<path d="M38 38h56" stroke="#a4bac6" opacity=".35" stroke-width="2"/>
-<rect x="39" y="47" width="54" height="8" rx="4" fill="#050b12"/>
-<path d="M44 51h44" stroke="#68e7ff" stroke-width="3" stroke-linecap="round" filter="url(#glow)"/>
-<circle cx="43" cy="65" r="2.5" fill="#e7fcff"/><circle cx="53" cy="65" r="2.5" fill="#4bdcff"/><circle cx="63" cy="65" r="2.5" fill="#4bdcff"/>
-<path d="M34 77h64" stroke="#718797" stroke-width="1.5" opacity=".5"/>
-<!-- Human neck, shoulders, torso -->
-<path d="M57 82h26v19H57z" fill="#b99076"/>
-<path d="m49 91 17 12 17-12 11 10-28 20-28-20z" fill="#0d1a27" stroke="#526b7d" stroke-width="2"/>
-<path d="M43 99q-14 1-19 15l-10 44q-2 8 7 11l15 4 9-39 1 47h48l1-47 9 39 15-4q9-3 7-11l-10-44q-5-14-19-15l-20 10H63z" fill="url(#coat)" stroke="#091522" stroke-width="3"/>
-<!-- High-visibility safety vest with reflective strips -->
-<path d="m44 102 22 12 22-12 13 13-11 45H40l-10-45z" fill="url(#vest)" stroke="#6c8739" stroke-width="2"/>
-<path d="m48 108 11 6-10 39H39zM86 108l-11 6 10 39h10z" fill="#f3ffd0" opacity=".95"/>
-<path d="M57 117h20M54 124h26" stroke="#809d3e" stroke-width="2"/>
-<path d="M65 115h5v42h-5z" fill="#dff99b"/>
-<rect x="74" y="126" width="10" height="13" rx="2" fill="#243e51" stroke="#7893a2"/>
-<path d="M76 130h6M76 134h6" stroke="#d6f5ff" stroke-width="1.5"/>
-<!-- Utility belt and pouches -->
-<path d="M44 162h52v10H44z" fill="#091522"/><rect x="64" y="160" width="13" height="13" rx="2" fill="#728a9a" stroke="#172c3c"/>
-<rect x="99" y="151" width="10" height="17" rx="2" fill="#21394c" stroke="#8aa1ae"/>
-<path d="M102 155h4M102 160h4" stroke="#9ceeff" stroke-width="1.5"/>
-<!-- Natural arms, elbows, gloves -->
-<path d="M27 113q-8 3-10 13l-7 28q-3 10 6 14l9 2 13-39 4-17z" fill="url(#coat)" stroke="#091522" stroke-width="3"/>
-<path d="M113 113q8 3 10 13l7 28q3 10-6 14l-9 2-13-39-4-17z" fill="url(#coat)" stroke="#091522" stroke-width="3"/>
-<path d="m14 151 14 5-5 14-13-5zM126 151l-14 5 5 14 13-5z" fill="#253f52"/>
-<path d="M10 164q-3 9 6 13l9 1 5-11-15-6zM130 164q3 9-6 13l-9 1-5-11 15-6z" fill="#101b28" stroke="#667f90" stroke-width="2"/>
-<path d="m23 139 9 3M108 142l9-3" stroke="#efffa7" stroke-width="3"/>
-<!-- Human legs, separate knees and boots -->
-<path d="M45 170h24l-3 29-5 10H39q-5-4-2-11z" fill="url(#trouser)" stroke="#080f18" stroke-width="3"/>
-<path d="M71 170h24l8 28q3 7-2 11H76l-5-10z" fill="url(#trouser)" stroke="#080f18" stroke-width="3"/>
-<path d="M41 190h20l-2 9H39zM78 190h19l4 9H80z" fill="#3a566a"/>
-<path d="M43 181h15M81 181h14" stroke="#7892a3" stroke-width="2"/>
-<path d="M38 203h25l-2 9H35q-5-4 3-9zM77 203h25q7 5 3 9H79z" fill="#172638" stroke="#050a11" stroke-width="3"/>
-<path d="M36 211h26M79 211h26" stroke="#8aa0ad" stroke-width="2"/>
-<path d="M29 149 25 160M111 149l4 11" stroke="#d9f58a" stroke-width="2"/>
-</svg>`);
-function drawElectricDash(){
- const q=player.dash;if(!q)return;
- const sx=q.sx+21,sy=q.sy+39,ex=player.x+21,ey=player.y+39,dx=ex-sx,dy=ey-sy;
- const dist=Math.hypot(dx,dy)||1,px=-dy/dist,py=dx/dist;
- // Classic lightning-bolt silhouette: sharp alternating zigzags, not realistic electrical arcs.
- const points=[];
- for(let i=0;i<=10;i++){
-  const t=i/10,offset=(i===0||i===10)?0:(i%2?1:-1)*(13+(i%3)*4);
-  points.push([sx+dx*t+px*offset,sy+dy*t+py*offset]);
- }
- function strokeBolt(color,width,alpha,blur){
-  g.beginPath();g.moveTo(points[0][0],points[0][1]);
-  for(let i=1;i<points.length;i++)g.lineTo(points[i][0],points[i][1]);
-  g.strokeStyle=color;g.lineWidth=width;g.globalAlpha=alpha;g.shadowColor='#31aaff';g.shadowBlur=blur;g.lineJoin='miter';g.lineCap='square';g.stroke();
- }
- g.save();g.globalCompositeOperation='lighter';
- strokeBolt('#087dff',19,.48,28);
- strokeBolt('#38cfff',9,.92,20);
- strokeBolt('#e8ffff',3.2,1,12);
- // A couple of small, separate zigzag forks along the main bolt.
- for(let i=2;i<9;i+=3){
-  const p=points[i],side=i%2?1:-1;
-  g.beginPath();g.moveTo(p[0],p[1]);g.lineTo(p[0]+px*side*13+dx/dist*5,p[1]+py*side*13+dy/dist*5);
-  g.lineTo(p[0]+px*side*22-dx/dist*3,p[1]+py*side*22-dy/dist*3);
-  g.strokeStyle='#9cf5ff';g.lineWidth=2.5;g.globalAlpha=.95;g.shadowBlur=13;g.stroke();
- }
- // Flash at both ends of the bolt.
- for(const [x,y] of [[sx,sy],[ex,ey]]){
-  const glow=g.createRadialGradient(x,y,1,x,y,24);glow.addColorStop(0,'#ffffff');glow.addColorStop(.25,'#9cf5ff');glow.addColorStop(1,'#24aaff00');
-  g.fillStyle=glow;g.globalAlpha=.9;g.beginPath();g.arc(x,y,24,0,Math.PI*2);g.fill();
- }
- g.restore();
-}
-function drawPlayer(){
- const x=player.x,y=player.y;
- if(player.dash){drawElectricDash();return}
- if(player.dead)return;
- const moving=Math.abs(player.vx)>.35&&player.on;
- const phase=moving?time*.27:time*.035;
- const swing=moving?Math.sin(phase):0;
- const lift=moving?Math.max(0,Math.cos(phase))*2.5:0;
- const bob=moving?Math.abs(Math.sin(phase*2))*1.5:Math.sin(time*.06)*.45;
- const facing=player.face||1;
- g.save();g.translate(x+21,y+78+bob);g.scale(.72*facing,.72);
- // Contact shadow
- g.globalAlpha=player.on?.3:.12;g.fillStyle='#02070d';g.beginPath();g.ellipse(0,1,18,4,0,0,Math.PI*2);g.fill();g.globalAlpha=1;
- // All body parts are drawn in strict side profile: no front-facing chest or two-eye view.
- function limb(x1,y1,x2,y2,x3,y3,width,color,edge){
-  g.lineCap='round';g.lineJoin='round';g.strokeStyle=edge||'#08131e';g.lineWidth=width+3;g.beginPath();g.moveTo(x1,y1);g.lineTo(x2,y2);g.lineTo(x3,y3);g.stroke();
-  g.strokeStyle=color;g.lineWidth=width;g.beginPath();g.moveTo(x1,y1);g.lineTo(x2,y2);g.lineTo(x3,y3);g.stroke();
-  g.fillStyle='#526b7c';g.beginPath();g.arc(x2,y2,width*.34,0,Math.PI*2);g.fill();
- }
- // Back leg and front leg swing in opposite phases with a real knee bend.
- const backHip=[-3,-29],frontHip=[4,-29];
- const backKnee=[-5+swing*5,-15+lift*.3],frontKnee=[5-swing*5,-15+lift*.3];
- const backFoot=[-7+swing*10,-2-lift],frontFoot=[7-swing*10,-2-(moving?Math.max(0,-Math.cos(phase))*2:0)];
- limb(backHip[0],backHip[1],backKnee[0],backKnee[1],backFoot[0],backFoot[1],8,'#23394d');
- limb(frontHip[0],frontHip[1],frontKnee[0],frontKnee[1],frontFoot[0],frontFoot[1],9,'#344d60');
- // Heavy work boots, angled with the stride.
- g.fillStyle='#0b1521';g.strokeStyle='#050a11';g.lineWidth=2;
- g.beginPath();g.moveTo(backFoot[0]-4,backFoot[1]-3);g.lineTo(backFoot[0]+5,backFoot[1]-3);g.lineTo(backFoot[0]+10,backFoot[1]+1);g.lineTo(backFoot[0]+8,backFoot[1]+4);g.lineTo(backFoot[0]-7,backFoot[1]+4);g.closePath();g.fill();g.stroke();
- g.beginPath();g.moveTo(frontFoot[0]-4,frontFoot[1]-3);g.lineTo(frontFoot[0]+5,frontFoot[1]-3);g.lineTo(frontFoot[0]+10,frontFoot[1]+1);g.lineTo(frontFoot[0]+8,frontFoot[1]+4);g.lineTo(frontFoot[0]-7,frontFoot[1]+4);g.closePath();g.fill();g.stroke();
- g.strokeStyle='#8ca5b3';g.lineWidth=1.4;g.beginPath();g.moveTo(frontFoot[0]-4,frontFoot[1]+2);g.lineTo(frontFoot[0]+7,frontFoot[1]+2);g.stroke();
- // Far arm swings opposite to the legs.
- const farShoulder=[-5,-59],farElbow=[-8-swing*5,-43],farHand=[-7-swing*10,-34];
- limb(farShoulder[0],farShoulder[1],farElbow[0],farElbow[1],farHand[0],farHand[1],6,'#294257');
- // Human torso: narrow side depth, curved shoulder/waist, not a square robot chest.
- g.fillStyle='#152a3b';g.strokeStyle='#08131e';g.lineWidth=2.5;
- g.beginPath();g.moveTo(-7,-64);g.quadraticCurveTo(-12,-59,-10,-49);g.lineTo(-8,-31);g.quadraticCurveTo(0,-26,9,-31);g.lineTo(8,-51);g.quadraticCurveTo(8,-61,3,-64);g.closePath();g.fill();g.stroke();
- // Work jacket side seam and folds
- g.strokeStyle='#607b8e';g.lineWidth=1.5;g.beginPath();g.moveTo(-7,-57);g.quadraticCurveTo(-3,-48,-5,-34);g.moveTo(5,-57);g.lineTo(6,-35);g.stroke();
- // High-visibility vest is seen edge-on, with a bright side panel and reflective stripe.
- g.fillStyle='#c7e95c';g.strokeStyle='#718d37';g.lineWidth=1.4;
- g.beginPath();g.moveTo(-5,-61);g.quadraticCurveTo(1,-65,6,-60);g.lineTo(8,-34);g.lineTo(-4,-33);g.closePath();g.fill();g.stroke();
- g.fillStyle='#f4ffd1';g.fillRect(4,-57,2.5,19);
- g.strokeStyle='#829d42';g.lineWidth=1;g.beginPath();g.moveTo(-3,-48);g.lineTo(6,-47);g.stroke();
- // Near arm, also animated from the shoulder.
- const nearShoulder=[5,-59],nearElbow=[9+swing*5,-44],nearHand=[8+swing*10,-34];
- limb(nearShoulder[0],nearShoulder[1],nearElbow[0],nearElbow[1],nearHand[0],nearHand[1],7,'#405c70');
- // Neck and the unmistakable rectangular set-top-box head, seen from its left side.
- g.fillStyle='#b88f76';g.fillRect(-1,-70,8,9);
- g.fillStyle='#03070d';g.strokeStyle='#778e9c';g.lineWidth=1.8;
- g.beginPath();g.roundRect(-11,-91,25,22,3);g.fill();g.stroke();
- g.fillStyle='#172b3b';g.fillRect(-8,-88,17,15);
- g.fillStyle='#5fe5ff';g.shadowColor='#45dfff';g.shadowBlur=8;g.fillRect(-7,-82,12,2);g.shadowBlur=0;
- g.fillStyle='#dffaff';g.fillRect(-7,-77,2,2);g.fillStyle='#50dfff';g.fillRect(-3,-77,2,2);
- // Two antennae remain visible in profile, one slightly behind the other.
- g.strokeStyle='#080e16';g.lineWidth=3.5;g.lineCap='round';
- g.beginPath();g.moveTo(-5,-90);g.lineTo(-8,-103);g.moveTo(8,-90);g.lineTo(13,-102);g.stroke();
- g.strokeStyle='#91a8b4';g.lineWidth=1;g.beginPath();g.moveTo(-8,-102);g.lineTo(-9,-105);g.moveTo(13,-101);g.lineTo(14,-104);g.stroke();
- g.fillStyle='#b9d0db';g.beginPath();g.arc(-9,-105,1.5,0,Math.PI*2);g.arc(14,-104,1.5,0,Math.PI*2);g.fill();
- // Small utility pouch on the hip
- g.fillStyle='#20394c';g.strokeStyle='#718a99';g.lineWidth=1;g.beginPath();g.roundRect(-8,-34,8,9,1);g.fill();g.stroke();
- g.restore();
 }
 
-function drawWorldFX(){
- g.save();g.globalCompositeOperation='screen';
- for(let i=0;i<7;i++){
-  const x=((i*183-cam*.72)%1250+1250)%1250-80;
-  const beam=g.createLinearGradient(x,65,x+65,455);
-  beam.addColorStop(0,'#65dfff00');beam.addColorStop(.38,'#49c8ed0d');beam.addColorStop(1,'#49c8ed00');
-  g.fillStyle=beam;g.beginPath();g.moveTo(x,65);g.lineTo(x+27,65);g.lineTo(x+115,455);g.lineTo(x+38,455);g.closePath();g.fill();
-  const pool=g.createRadialGradient(x+35,430,2,x+35,430,115);
-  pool.addColorStop(0,'#45d9ff20');pool.addColorStop(1,'#45d9ff00');g.fillStyle=pool;g.fillRect(x-80,315,230,220);
- }
- g.restore();
- for(let i=0;i<9;i++){
-  const x=((i*142-cam*1.08)%1350+1350)%1350-90,y=477+(i%3)*13;
-  const grad=g.createLinearGradient(0,y,0,y+17);
-  grad.addColorStop(0,'#587184');grad.addColorStop(.18,'#1d3446');grad.addColorStop(.55,'#081522');grad.addColorStop(1,'#02070d');
-  g.fillStyle=grad;g.fillRect(x,y,104,13);g.fillStyle='#8ba9b8';g.globalAlpha=.48;g.fillRect(x,y,104,1);g.globalAlpha=1;
-  for(let k=0;k<4;k++){g.fillStyle='#07101a';g.fillRect(x+9+k*25,y+4,14,5);g.fillStyle='#3e6276';g.fillRect(x+11+k*25,y+3,10,1)}
-  if(i%2===0){g.fillStyle='#ffb45f';g.shadowColor='#ff8d42';g.shadowBlur=9;g.fillRect(x+83,y-4,4,3);g.shadowBlur=0}
- }
- for(let i=0;i<55;i++){
-  const x=((i*173+time*(i%4+1)*.12-cam*.2)%1100+1100)%1100-50,y=(i*83+time*(i%3+1)*.08)%490;
-  g.globalAlpha=.12+(i%5)*.035;g.fillStyle=i%4===0?'#c8f7ff':'#70cde8';g.fillRect(x,y,1.3,1.3);
- }
- g.globalAlpha=1;
+// ==========================================
+// 2. GAME SETUP & CONSTANTS
+// ==========================================
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+
+let viewW = window.innerWidth;
+let viewH = window.innerHeight;
+function resize() {
+    viewW = canvas.width = window.innerWidth;
+    viewH = canvas.height = window.innerHeight;
 }
-function drawPostFX(){
- g.save();
- const bloom=g.createRadialGradient(W*.52,H*.43,45,W*.52,H*.43,Math.max(W,H)*.72);
- bloom.addColorStop(0,'#7bdfff00');bloom.addColorStop(.72,'#4bc8f008');bloom.addColorStop(1,'#02060dbb');g.fillStyle=bloom;g.fillRect(0,0,W,H);
- const vignette=g.createRadialGradient(W*.5,H*.48,150,W*.5,H*.48,620);
- vignette.addColorStop(0,'#00000000');vignette.addColorStop(.72,'#01050a12');vignette.addColorStop(1,'#01040bc9');g.fillStyle=vignette;g.fillRect(0,0,W,H);
- g.globalAlpha=.055;g.fillStyle='#b7e8f5';for(let y=0;y<H;y+=4)g.fillRect(0,y,W,1);
- g.globalAlpha=.045;g.fillStyle='#d5f5ff';for(let i=0;i<90;i++){const x=(i*137+time*1.7)%W,y=(i*71+time*.73)%H;g.fillRect(x,y,1,1)}
- g.restore();
+window.addEventListener('resize', resize);
+resize();
+
+const GRAVITY = 0.55;
+const FRICTION = 0.82;
+const DASH_MAX_DIST = 340; // Pointer turns grey outside this range!
+const PLAYER_SPEED = 4.8;
+const JUMP_FORCE = -11.5;
+
+let gameState = 'TITLE'; // TITLE, PLAYING, STAGE_CLEAR, GAME_OVER, VICTORY
+let currentStageIdx = 0;
+let shakeTime = 0;
+let shakeMag = 0;
+let hitStop = 0;
+let time = 0;
+
+const keys = {};
+const mouse = { x: viewW / 2, y: viewH / 2, worldX: 0, worldY: 0, inRange: false, targetType: null, targetObj: null };
+const camera = { x: 0, y: 0 };
+
+// Particles & Lightning Effects
+let particles = [];
+let lightningBolts = [];
+let projectiles = [];
+let floatingTexts = [];
+let shockwaves = [];
+let ambientDust = [];
+let comboCount = 0;
+let comboTimer = 0;
+let coyoteTimer = 0;
+let jumpBufferTimer = 0;
+
+// Initialize atmospheric cyberpunk neon dust/rain particles
+for (let i = 0; i < 60; i++) {
+    ambientDust.push({
+        x: Math.random() * 2000,
+        y: Math.random() * 900,
+        size: Math.random() * 2.5 + 1.5,
+        vx: (Math.random() - 0.5) * 0.4,
+        vy: Math.random() * 1.4 + 0.8,
+        color: Math.random() > 0.5 ? '#38bdf8' : '#e879f9'
+    });
 }
 
-function draw(){bg();g.save();g.translate(-cam,0);drawFacility();for(let p of cur().plats){g.save();g.shadowColor='#000';g.shadowBlur=15;g.shadowOffsetY=7;let side=g.createLinearGradient(0,p[1],0,p[1]+p[3]+8);side.addColorStop(0,'#304d60');side.addColorStop(.18,'#142a3b');side.addColorStop(1,'#050d17');g.fillStyle=side;g.beginPath();g.roundRect(p[0],p[1],p[2],p[3]+7,4);g.fill();g.restore();let top=g.createLinearGradient(0,p[1],0,p[1]+12);top.addColorStop(0,'#9bb9c4');top.addColorStop(.22,'#426b80');top.addColorStop(1,'#19364a');g.fillStyle=top;g.beginPath();g.roundRect(p[0],p[1],p[2],12,[4,4,0,0]);g.fill();g.fillStyle='#b8efff';g.globalAlpha=.55;g.fillRect(p[0]+5,p[1]+1,p[2]-10,1);g.globalAlpha=1;let edge=g.createLinearGradient(p[0],p[1],p[0]+p[2],p[1]);edge.addColorStop(0,'#5bd9f500');edge.addColorStop(.18,'#8deaff');edge.addColorStop(.82,'#8deaff');edge.addColorStop(1,'#5bd9f500');g.fillStyle=edge;g.globalAlpha=.5;g.fillRect(p[0]+4,p[1]+10,p[2]-8,1);g.globalAlpha=1;g.fillStyle='#091522';g.fillRect(p[0]+5,p[1]+14,p[2]-10,2);for(let x=p[0]+12;x<p[0]+p[2]-8;x+=24){g.fillStyle='#314f62';g.fillRect(x,p[1]+5,14,3);g.fillStyle='#9ab2bd';g.fillRect(x+1,p[1]+4,2,1)}for(let x of [p[0]+7,p[0]+p[2]-8]){g.fillStyle='#a9c3ce';g.beginPath();g.arc(x,p[1]+6,1.5,0,Math.PI*2);g.fill();g.fillStyle='#142b3c';g.beginPath();g.arc(x,p[1]+6,.65,0,Math.PI*2);g.fill()}g.fillStyle='#263f50';g.fillRect(p[0]+8,p[1]+p[3]-2,p[2]-16,2)}
-for(let h of cur().haz){rect(h[0],h[1]+5,h[2],h[3],'#260f1c');for(let x=h[0];x<h[0]+h[2];x+=10){rect(x,h[1],6,h[3],'#8d2949');rect(x+2,h[1]-4,2,4,'#ff648a')}}rect(cur().goal,360,5,100,'#183d50');rect(cur().goal-12,350,29,7,'#76eaff');rect(cur().goal+7,372,23,88,'#0d2637');drawPlayer();drawWorldFX();g.restore();drawPostFX();
-for(let p of parts){g.globalAlpha=Math.max(0,p.life/p.max);g.shadowColor='#61dfff';g.shadowBlur=8;rect(p.x-cam,p.y,p.size,p.size,'#78eaff')}g.globalAlpha=1;g.shadowBlur=0;
-if(running&&!player.dead){let cx=player.x+21-cam,cy=player.y+39;g.save();g.strokeStyle='#aebbc5';g.globalAlpha=.43;g.lineWidth=2;g.setLineDash([5,8]);g.beginPath();g.arc(cx,cy,RANGE,0,Math.PI*2);g.stroke();g.restore()}
-if(mouse.inside&&running){aim.style.display='block';aim.classList.toggle('out',!valid())}else aim.style.display='none';
+function spawnParticles(x, y, color, count) {
+    for (let i = 0; i < count; i++) {
+        particles.push({
+            x: x,
+            y: y,
+            vx: (Math.random() - 0.5) * 9,
+            vy: (Math.random() - 0.5) * 9 - 2,
+            size: Math.random() * 4 + 2,
+            life: Math.random() * 20 + 12,
+            color: color
+        });
+    }
 }
-function loop(){time++;move();for(let p of parts){p.x+=p.vx;p.y+=p.vy;p.vx*=.96;p.vy*=.96;p.life--}parts=parts.filter(p=>p.life>0);let worldRight=Math.max(cur().goal+90,...cur().plats.map(p=>p[0]+p[2]+40));let cameraMax=Math.max(0,worldRight-W);let target=Math.max(0,Math.min(cameraMax,player.x-W*.38));cam+=(target-cam)*.14;if(Math.abs(target-cam)<.15)cam=target;draw();requestAnimationFrame(loop)}
-function coords(e){let r=c.getBoundingClientRect();mouse.x=(e.clientX-r.left)/r.width*W;mouse.y=(e.clientY-r.top)/r.height*H;mouse.inside=true;aim.style.left=(e.clientX-r.left)+'px';aim.style.top=(e.clientY-r.top)+'px';aim.style.display=running?'block':'none';aim.classList.toggle('out',!valid())}
-c.addEventListener('pointermove',coords);c.addEventListener('pointerleave',()=>{mouse.inside=false;aim.style.display='none'});c.addEventListener('pointerdown',e=>{if(e.button===0){coords(e);dash()}});window.addEventListener('keydown',e=>{keys[e.key]=true;keys[e.code]=true;if(e.code==='Space'){e.preventDefault();if(player.on&&!player.dash){player.vy=-10.5;player.on=false;burst(player.x+21,player.y+78,8)}}if(e.key.toLowerCase()==='r')reset()});window.addEventListener('keyup',e=>{keys[e.key]=false;keys[e.code]=false});
-let introShown=false;btn.addEventListener('click',()=>{if(!introShown){introShown=true;document.querySelector('#panel h1').textContent='LAST OPERATOR';document.querySelector('#panel p').innerHTML='관리부의 마지막 생존자.<br>긴급 통신은 끊겼고, 모든 채널에서 이상 신호가 감지된다.<br><br>네가 직접 각 채널로 들어가 문제를 해결해야 한다.<br>돌아올 수 있을지는 아직 알 수 없다.';btn.textContent='임무 시작';return;}level=0;reset();running=true;overlay.style.display='none';bar.style.width='0%';document.querySelector('#panel h1').textContent='DEAD SIGNAL';btn.textContent='INITIALIZE'});reset();loop();
-})();
-</script></body></html>
+
+// ==========================================
+// 3. 10 HANDCRAFTED STAGES
+// ==========================================
+// Enemy Types: 'mic' (melee), 'remote' (ranged frequency), 'monitor' (tank)
+const STAGES = [
+    {
+        name: "SECTOR 01: RELAY TOWER",
+        spawn: { x: 100, y: 400 },
+        portal: { x: 1150, y: 260 },
+        walls: [
+            { x: 0, y: 500, w: 500, h: 120 },
+            { x: 560, y: 380, w: 120, h: 240 },
+            { x: 780, y: 260, w: 80, h: 200 },
+            { x: 960, y: 340, w: 300, h: 280 },
+            { x: 320, y: 180, w: 180, h: 40 }
+        ],
+        enemies: [
+            { type: 'mic', x: 600, y: 330 },
+            { type: 'remote', x: 1050, y: 290 }
+        ]
+    },
+    {
+        name: "SECTOR 02: FREQUENCY GAP",
+        spawn: { x: 80, y: 420 },
+        portal: { x: 1320, y: 180 },
+        walls: [
+            { x: 0, y: 500, w: 300, h: 150 },
+            { x: 380, y: 360, w: 60, h: 240 },
+            { x: 560, y: 240, w: 180, h: 40 },
+            { x: 840, y: 380, w: 70, h: 260 },
+            { x: 1000, y: 250, w: 400, h: 50 },
+            { x: 1000, y: 520, w: 300, h: 60 }
+        ],
+        enemies: [
+            { type: 'mic', x: 620, y: 190 },
+            { type: 'remote', x: 1150, y: 200 },
+            { type: 'monitor', x: 1120, y: 450 }
+        ]
+    },
+    {
+        name: "SECTOR 03: VERTICAL SHAFT",
+        spawn: { x: 120, y: 780 },
+        portal: { x: 620, y: 110 },
+        walls: [
+            { x: 0, y: 850, w: 400, h: 100 },
+            { x: 350, y: 520, w: 50, h: 330 },
+            { x: 100, y: 380, w: 50, h: 320 },
+            { x: 260, y: 240, w: 220, h: 40 },
+            { x: 540, y: 180, w: 240, h: 40 },
+            { x: 540, y: 500, w: 260, h: 40 }
+        ],
+        enemies: [
+            { type: 'mic', x: 620, y: 450 },
+            { type: 'remote', x: 320, y: 190 },
+            { type: 'monitor', x: 650, y: 110 }
+        ]
+    },
+    {
+        name: "SECTOR 04: BROADCAST BRIDGE",
+        spawn: { x: 80, y: 380 },
+        portal: { x: 1580, y: 240 },
+        walls: [
+            { x: 0, y: 460, w: 260, h: 160 },
+            { x: 360, y: 360, w: 200, h: 40 },
+            { x: 660, y: 280, w: 200, h: 40 },
+            { x: 960, y: 380, w: 200, h: 40 },
+            { x: 1260, y: 300, w: 420, h: 200 }
+        ],
+        enemies: [
+            { type: 'mic', x: 440, y: 310 },
+            { type: 'remote', x: 740, y: 230 },
+            { type: 'mic', x: 1040, y: 330 },
+            { type: 'monitor', x: 1400, y: 230 }
+        ]
+    },
+    {
+        name: "SECTOR 05: MONITOR HANGAR",
+        spawn: { x: 100, y: 420 },
+        portal: { x: 1450, y: 400 },
+        walls: [
+            { x: 0, y: 500, w: 1600, h: 100 },
+            { x: 320, y: 260, w: 80, h: 180 },
+            { x: 640, y: 200, w: 240, h: 40 },
+            { x: 1060, y: 260, w: 80, h: 180 },
+            { x: 450, y: 120, w: 120, h: 30 },
+            { x: 960, y: 120, w: 120, h: 30 }
+        ],
+        enemies: [
+            { type: 'monitor', x: 520, y: 430 },
+            { type: 'monitor', x: 920, y: 430 },
+            { type: 'remote', x: 740, y: 150 },
+            { type: 'mic', x: 1250, y: 450 }
+        ]
+    },
+    {
+        name: "SECTOR 06: ANTENNA RIDGE",
+        spawn: { x: 80, y: 540 },
+        portal: { x: 1620, y: 140 },
+        walls: [
+            { x: 0, y: 620, w: 260, h: 100 },
+            { x: 300, y: 420, w: 40, h: 240 },
+            { x: 500, y: 320, w: 40, h: 220 },
+            { x: 700, y: 240, w: 40, h: 220 },
+            { x: 920, y: 360, w: 220, h: 40 },
+            { x: 1220, y: 260, w: 40, h: 220 },
+            { x: 1400, y: 200, w: 300, h: 40 }
+        ],
+        enemies: [
+            { type: 'remote', x: 1000, y: 310 },
+            { type: 'mic', x: 1080, y: 310 },
+            { type: 'remote', x: 1500, y: 150 },
+            { type: 'mic', x: 1450, y: 150 }
+        ]
+    },
+    {
+        name: "SECTOR 07: DEAD SIGNAL",
+        spawn: { x: 80, y: 380 },
+        portal: { x: 1580, y: 380 },
+        walls: [
+            { x: 0, y: 460, w: 320, h: 160 },
+            { x: 420, y: 200, w: 60, h: 240 },
+            { x: 580, y: 460, w: 260, h: 80 },
+            { x: 940, y: 200, w: 60, h: 240 },
+            { x: 1120, y: 320, w: 200, h: 40 },
+            { x: 1380, y: 460, w: 300, h: 160 }
+        ],
+        enemies: [
+            { type: 'monitor', x: 680, y: 390 },
+            { type: 'remote', x: 1200, y: 270 },
+            { type: 'mic', x: 1450, y: 410 },
+            { type: 'remote', x: 1520, y: 410 }
+        ]
+    },
+    {
+        name: "SECTOR 08: NEON OVERPASS",
+        spawn: { x: 80, y: 500 },
+        portal: { x: 1700, y: 220 },
+        walls: [
+            { x: 0, y: 580, w: 280, h: 120 },
+            { x: 380, y: 440, w: 180, h: 40 },
+            { x: 660, y: 300, w: 180, h: 40 },
+            { x: 660, y: 560, w: 180, h: 40 },
+            { x: 940, y: 420, w: 220, h: 40 },
+            { x: 1260, y: 280, w: 540, h: 120 }
+        ],
+        enemies: [
+            { type: 'mic', x: 440, y: 390 },
+            { type: 'remote', x: 740, y: 250 },
+            { type: 'monitor', x: 740, y: 490 },
+            { type: 'mic', x: 1020, y: 370 },
+            { type: 'monitor', x: 1460, y: 210 }
+        ]
+    },
+    {
+        name: "SECTOR 09: HIGH VOLTAGE",
+        spawn: { x: 80, y: 420 },
+        portal: { x: 1720, y: 180 },
+        walls: [
+            { x: 0, y: 500, w: 240, h: 140 },
+            { x: 320, y: 320, w: 50, h: 260 },
+            { x: 500, y: 200, w: 50, h: 220 },
+            { x: 680, y: 360, w: 260, h: 40 },
+            { x: 1020, y: 220, w: 50, h: 260 },
+            { x: 1200, y: 400, w: 220, h: 40 },
+            { x: 1480, y: 240, w: 340, h: 120 }
+        ],
+        enemies: [
+            { type: 'mic', x: 760, y: 310 },
+            { type: 'remote', x: 860, y: 310 },
+            { type: 'monitor', x: 1280, y: 330 },
+            { type: 'remote', x: 1560, y: 190 },
+            { type: 'mic', x: 1640, y: 190 }
+        ]
+    },
+    {
+        name: "SECTOR 10: MASTER TRANSMITTER",
+        spawn: { x: 80, y: 420 },
+        portal: { x: 1820, y: 200 },
+        walls: [
+            { x: 0, y: 500, w: 280, h: 140 },
+            { x: 360, y: 360, w: 60, h: 240 },
+            { x: 520, y: 240, w: 220, h: 40 },
+            { x: 820, y: 440, w: 320, h: 60 },
+            { x: 960, y: 180, w: 60, h: 180 },
+            { x: 1240, y: 320, w: 240, h: 40 },
+            { x: 1540, y: 260, w: 380, h: 160 }
+        ],
+        enemies: [
+            { type: 'mic', x: 600, y: 190 },
+            { type: 'remote', x: 660, y: 190 },
+            { type: 'monitor', x: 940, y: 370 },
+            { type: 'monitor', x: 1320, y: 250 },
+            { type: 'remote', x: 1620, y: 210 },
+            { type: 'mic', x: 1720, y: 210 }
+        ]
+    }
+];
+
+let walls = [];
+let enemies = [];
+let portal = { x: 0, y: 0, w: 48, h: 64 };
+
+// ==========================================
+// 4. PLAYER OBJECT (Transmitter Head + High-Vis Vest + Navy Uniform)
+// ==========================================
+const player = {
+    x: 100, y: 400, w: 24, h: 44,
+    vx: 0, vy: 0,
+    hp: 5, maxHp: 5, // 5 Lives (Pixel Hearts)
+    facing: 1,
+    grounded: false,
+    wallCling: 0, // -1 left, 1 right, 0 none
+    dashCooldown: 0,
+    invuln: 0,
+    animTimer: 0,
+    afterimages: []
+};
+
+function loadStage(idx) {
+    currentStageIdx = idx;
+    const s = STAGES[idx];
+    walls = s.walls.map(w => ({ ...w }));
+    portal = { x: s.portal.x, y: s.portal.y, w: 48, h: 64 };
+    enemies = s.enemies.map(e => ({
+        ...e,
+        w: e.type === 'monitor' ? 46 : 26,
+        h: e.type === 'monitor' ? 54 : 44,
+        hp: 1, // One-shot kill for every enemy!
+        maxHp: 1,
+        vx: 0, vy: 0,
+        facing: -1,
+        attackTimer: Math.random() * 60 + 40,
+        hitFlash: 0,
+        anim: Math.random() * 10
+    }));
+
+    // Reset player position and state
+    player.x = s.spawn.x;
+    player.y = s.spawn.y;
+    player.vx = 0;
+    player.vy = 0;
+    player.hp = player.maxHp;
+    player.grounded = false;
+    player.wallCling = 0;
+    player.invuln = 0;
+    player.afterimages = [];
+    projectiles = [];
+    particles = [];
+    lightningBolts = [];
+    floatingTexts = [];
+    shockwaves = [];
+    comboCount = 0;
+    comboTimer = 0;
+
+    document.getElementById('stageNum').textContent = String(idx + 1).padStart(2, '0');
+    document.getElementById('stageName').textContent = s.name;
+    updateHUD();
+}
+
+function renderHearts() {
+    const container = document.getElementById('heartsContainer');
+    container.innerHTML = '';
+    for (let i = 0; i < player.maxHp; i++) {
+        const alive = i < player.hp;
+        const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        svg.setAttribute('viewBox', '0 0 16 14');
+        svg.setAttribute('class', 'w-6 h-6 transition-transform duration-150');
+        svg.style.imageRendering = 'pixelated';
+        svg.style.filter = alive ? 'drop-shadow(0 0 6px rgba(244, 63, 94, 0.8))' : 'none';
+        svg.innerHTML = alive
+            ? `<path fill="#f43f5e" d="M2 2h4v2h4V2h4v4h-2v2h-2v2H8v2H6v-2H4V8H2V6H0V2h2z"/><path fill="#fda4af" d="M2 2h2v2H2z"/>`
+            : `<path fill="#334155" d="M2 2h4v2h4V2h4v4h-2v2h-2v2H8v2H6v-2H4V8H2V6H0V2h2z"/>`;
+        container.appendChild(svg);
+    }
+}
+
+function updateHUD() {
+    renderHearts();
+    document.getElementById('enemiesLeft').textContent = `TARGETS: ${enemies.length}`;
+    const comboEl = document.getElementById('comboHud');
+    if (comboEl) {
+        if (comboCount > 1) {
+            comboEl.textContent = `COMBO x${comboCount}`;
+            comboEl.classList.remove('hidden');
+        } else {
+            comboEl.classList.add('hidden');
+        }
+    }
+}
+
+function rectIntersect(r1, r2) {
+    return r1.x < r2.x + r2.w &&
+           r1.x + r1.w > r2.x &&
+           r1.y < r2.y + r2.h &&
+           r1.y + r1.h > r2.y;
+}
+function damagePlayer() {
+    if (player.invuln > 0) return;
+    player.hp -= 1; // Lose 1 pixel heart
+    player.invuln = 55;
+    shakeTime = 12;
+    shakeMag = 8;
+    playSound('hurt');
+    spawnParticles(player.x + player.w / 2, player.y + player.h / 2, '#f43f5e', 14);
+    updateHUD();
+
+    if (player.hp <= 0) {
+        gameState = 'GAME_OVER';
+        showModal('SIGNAL LOST', '모든 하트를 잃었습니다. 다시 도전하세요!', 'RETRY');
+    }
+}
+
+function showModal(title, sub, btnText) {
+    document.getElementById('modalTitle').textContent = title;
+    document.getElementById('modalSub').textContent = sub;
+    document.getElementById('modalBtn').textContent = btnText;
+    document.getElementById('messageModal').classList.remove('hidden');
+}
+
+// ==========================================
+// 7. UPDATE LOOP
+// ==========================================
+function update() {
+    if (gameState !== 'PLAYING') return;
+    if (hitStop > 0) { hitStop--; return; }
+
+    time += 0.1;
+    if (shakeTime > 0) shakeTime--;
+    if (player.invuln > 0) player.invuln--;
+
+    // Update Mouse World Coordinates
+    mouse.worldX = mouse.x + camera.x;
+    mouse.worldY = mouse.y + camera.y;
+    const pCenterX = player.x + player.w / 2;
+    const pCenterY = player.y + player.h / 2;
+    const dist = Math.hypot(mouse.worldX - pCenterX, mouse.worldY - pCenterY);
+
+    mouse.inRange = dist <= DASH_MAX_DIST;
+    mouse.targetType = null;
+    mouse.targetObj = null;
+
+    if (mouse.inRange) {
+        // Check enemy hover
+        for (const e of enemies) {
+            if (mouse.worldX >= e.x - 10 && mouse.worldX <= e.x + e.w + 10 &&
+                mouse.worldY >= e.y - 10 && mouse.worldY <= e.y + e.h + 10) {
+                mouse.targetType = 'enemy';
+                mouse.targetObj = e;
+                break;
+            }
+        }
+    }
+
+    // Player Movement (A / D)
+    let moveDir = 0;
+    if (keys['KeyA']) { moveDir -= 1; player.facing = -1; }
+    if (keys['KeyD']) { moveDir += 1; player.facing = 1; }
+
+    if (player.wallCling === 0) {
+        if (moveDir !== 0) {
+            player.vx += moveDir * 0.9;
+            if (Math.abs(player.vx) > PLAYER_SPEED) player.vx = moveDir * PLAYER_SPEED;
+            player.animTimer += 0.25;
+        } else {
+            player.vx *= FRICTION;
+        }
+        player.vy += GRAVITY;
+        if (player.vy > 14) player.vy = 14;
+    } else {
+        // Wall Cling: Move Up (W) or Down (S) like Sanabi!
+        player.vx = 0;
+        player.vy = 0;
+        if (keys['KeyW']) {
+            player.vy = -4.2;
+            player.animTimer += 0.2;
+        } else if (keys['KeyS']) {
+            player.vy = 4.2;
+            player.animTimer += 0.2;
+        }
+        // Detach if pressing opposite direction
+        if ((player.wallCling === -1 && keys['KeyD']) || (player.wallCling === 1 && keys['KeyA'])) {
+            player.wallCling = 0;
+        }
+    }
+
+    // X Movement & Wall Collision
+    player.x += player.vx;
+    let touchingWall = 0;
+    for (const w of walls) {
+        if (rectIntersect(player, w)) {
+            if (player.vx > 0) {
+                player.x = w.x - player.w;
+                player.vx = 0;
+                touchingWall = 1;
+            } else if (player.vx < 0) {
+                player.x = w.x + w.w;
+                player.vx = 0;
+                touchingWall = -1;
+            }
+        }
+    }
+
+    // Check side adjacency for wall clinging in air
+    if (!player.grounded) {
+        const leftSensor = { x: player.x - 4, y: player.y + 6, w: 4, h: player.h - 12 };
+        const rightSensor = { x: player.x + player.w, y: player.y + 6, w: 4, h: player.h - 12 };
+        for (const w of walls) {
+            if (rectIntersect(leftSensor, w)) touchingWall = -1;
+            if (rectIntersect(rightSensor, w)) touchingWall = 1;
+        }
+    }
+
+    if (touchingWall !== 0 && !player.grounded) {
+        player.wallCling = touchingWall;
+        player.facing = -touchingWall;
+    } else if (player.grounded) {
+        player.wallCling = 0;
+    }
+
+    // Y Movement & Floor/Ceiling Collision
+    player.y += player.vy;
+    player.grounded = false;
+    for (const w of walls) {
+        if (rectIntersect(player, w)) {
+            if (player.vy > 0) {
+                player.y = w.y - player.h;
+                player.vy = 0;
+                player.grounded = true;
+                player.wallCling = 0;
+            } else if (player.vy < 0) {
+                player.y = w.y + w.h;
+                player.vy = 0;
+            }
+        }
+    }
+
+    // Fall out of map
+    if (player.y > 1200) {
+        player.hp = 0;
+        gameState = 'GAME_OVER';
+        document.body.classList.remove('playing');
+        playSound('hurt');
+        updateHUD();
+        showModal('SIGNAL LOST', '추락했습니다. 다시 도전하세요!', 'RETRY');
+        return;
+    }
+
+    // Update Portal Check (Locked until all enemies are eliminated!)
+    if (rectIntersect(player, portal)) {
+        if (enemies.length > 0) {
+            if (Math.random() < 0.08) {
+                floatingTexts.push({ x: portal.x - 20, y: portal.y - 16, text: `LOCKED (${enemies.length})`, life: 24, color: '#f43f5e' });
+            }
+        } else {
+            playSound('clear');
+            if (currentStageIdx < STAGES.length - 1) {
+                gameState = 'STAGE_CLEAR';
+                showModal('STAGE CLEAR', `${STAGES[currentStageIdx].name} 돌파 완료!`, 'NEXT STAGE');
+            } else {
+                gameState = 'VICTORY';
+                showModal('ALL SIGNALS CLEARED', '모든 송신 구역을 장악했습니다!', 'PLAY AGAIN');
+            }
+        }
+    }
+
+    // Update Enemies
+    for (const e of enemies) {
+        e.anim += 0.12;
+        if (e.hitFlash > 0) e.hitFlash--;
+        const dx = (player.x + player.w / 2) - (e.x + e.w / 2);
+        const dy = (player.y + player.h / 2) - (e.y + e.h / 2);
+        const d = Math.hypot(dx, dy);
+        e.facing = dx > 0 ? 1 : -1;
+
+        if (e.type === 'mic') {
+            // Melee Mic Head: Chases player and swings
+            if (d < 280) {
+                e.x += Math.sign(dx) * 1.4;
+                if (rectIntersect(player, e)) {
+                    damagePlayer(20);
+                }
+            }
+        } else if (e.type === 'remote') {
+            // Ranged Remote: Shoots frequency waves
+            e.attackTimer--;
+            if (e.attackTimer <= 0 && d < 520) {
+                e.attackTimer = 110;
+                playSound('shoot');
+                const angle = Math.atan2(dy, dx);
+                projectiles.push({
+                    x: e.x + e.w / 2,
+                    y: e.y + 14,
+                    vx: Math.cos(angle) * 5.2,
+                    vy: Math.sin(angle) * 5.2,
+                    life: 160
+                });
+            }
+        } else if (e.type === 'monitor') {
+            // Tank Monitor: Heavy patrol & contact damage
+            if (d < 340) {
+                e.x += Math.sign(dx) * 0.85;
+            }
+            if (rectIntersect(player, e)) {
+                damagePlayer();
+            }
+        }
+    }
+
+    // Update Projectiles (Frequency Waves)
+    for (let i = projectiles.length - 1; i >= 0; i--) {
+        const p = projectiles[i];
+        p.x += p.vx;
+        p.y += p.vy;
+        p.life--;
+        if (rectIntersect({ x: p.x - 6, y: p.y - 6, w: 12, h: 12 }, player)) {
+            damagePlayer();
+            projectiles.splice(i, 1);
+            continue;
+        }
+        if (p.life <= 0) projectiles.splice(i, 1);
+    }
+
+    // Update timers, Coyote Time & Jump Buffering
+    if (comboTimer > 0) {
+        comboTimer--;
+        if (comboTimer <= 0) {
+            comboCount = 0;
+            updateHUD();
+        }
+    }
+    if (player.grounded) coyoteTimer = 7;
+    else if (coyoteTimer > 0) coyoteTimer--;
+    if (jumpBufferTimer > 0) {
+        jumpBufferTimer--;
+        if (coyoteTimer > 0 || player.wallCling !== 0) {
+            player.vy = JUMP_FORCE;
+            if (player.wallCling !== 0) {
+                player.vx = -player.wallCling * 7.8;
+                player.wallCling = 0;
+            }
+            player.grounded = false;
+            coyoteTimer = 0;
+            jumpBufferTimer = 0;
+            playSound('jump');
+            spawnParticles(player.x + player.w / 2, player.y + player.h, '#38bdf8', 8);
+        }
+    }
+
+    // Update Afterimages & Particles
+    player.afterimages = player.afterimages.filter(a => --a.life > 0);
+    particles = particles.filter(p => {
+        p.x += p.vx; p.y += p.vy; p.vy += 0.2;
+        return --p.life > 0;
+    });
+    ambientDust.forEach(d => {
+        d.x += d.vx; d.y += d.vy;
+        if (d.y > 900) d.y = -10;
+    });
+    lightningBolts = lightningBolts.filter(b => --b.life > 0);
+    shockwaves = shockwaves.filter(s => {
+        s.radius += (s.maxRadius - s.radius) * 0.25;
+        return --s.life > 0;
+    });
+    floatingTexts = floatingTexts.filter(t => {
+        t.y -= 1.2;
+        return --t.life > 0;
+    });
+
+    // Smooth Camera Follow
+    const targetCamX = player.x - viewW / 2 + player.w / 2;
+    const targetCamY = player.y - viewH / 2 + player.h / 2;
+    camera.x += (targetCamX - camera.x) * 0.1;
+    camera.y += (targetCamY - camera.y) * 0.1;
+}
+
+// ==========================================
+// 7.5 INPUT HANDLERS (Keyboard & Lightning Dash)
+// ==========================================
+window.addEventListener('keydown', e => {
+    keys[e.code] = true;
+    if (e.code === 'Space' && gameState === 'PLAYING') {
+        e.preventDefault();
+        initAudio();
+        jumpBufferTimer = 8; // Jump buffering like Sanabi
+    }
+    if (e.code === 'Enter' && gameState === 'TITLE') {
+        initAudio();
+        document.getElementById('titleScreen').classList.add('hidden');
+        loadStage(0);
+        gameState = 'PLAYING';
+    }
+});
+
+window.addEventListener('keyup', e => {
+    keys[e.code] = false;
+});
+
+window.addEventListener('mousemove', e => {
+    const rect = canvas.getBoundingClientRect();
+    mouse.x = e.clientX - rect.left;
+    mouse.y = e.clientY - rect.top;
+});
+
+window.addEventListener('mousedown', e => {
+    if (e.button === 0 && gameState === 'PLAYING') {
+        initAudio();
+        performLightningDash();
+    }
+});
+
+function performLightningDash() {
+    if (!mouse.inRange) return;
+    const startX = player.x + player.w / 2;
+    const startY = player.y + player.h / 2;
+    const targetX = mouse.worldX;
+    const targetY = mouse.worldY;
+
+    playSound('dash');
+    shakeTime = 8;
+    shakeMag = 6;
+    lightningBolts.push({ x1: startX, y1: startY, x2: targetX, y2: targetY, life: 12 });
+
+    // Afterimage trail along dash path
+    for (let i = 0; i < 6; i++) {
+        const t = i / 6;
+        player.afterimages.push({
+            x: startX + (targetX - startX) * t - player.w / 2,
+            y: startY + (targetY - startY) * t - player.h / 2,
+            life: 14 + i * 2
+        });
+    }
+
+    // Check if clicking an enemy (One-shot kill + Recoil Bounce!)
+    if (mouse.targetType === 'enemy' && mouse.targetObj) {
+        const enemy = mouse.targetObj;
+        const dashDx = (enemy.x + enemy.w / 2) - startX;
+        const dashDy = (enemy.y + enemy.h / 2) - startY;
+        const dashDist = Math.hypot(dashDx, dashDy) || 1;
+        const recoilDirX = -(dashDx / dashDist);
+        const recoilDirY = -(dashDy / dashDist);
+
+        enemy.hp = 0; // One-shot kill!
+        enemy.hitFlash = 10;
+        hitStop = 6; // Crisp Sanabi hitstop!
+        comboCount++;
+        comboTimer = 180; // 3 seconds to chain combo
+        playSound('kill');
+
+        // Expanding shockwave ring on execution
+        shockwaves.push({
+            x: enemy.x + enemy.w / 2,
+            y: enemy.y + enemy.h / 2,
+            radius: 6,
+            maxRadius: 68,
+            life: 16,
+            color: '#38bdf8'
+        });
+
+        // Position player right next to the enemy and bounce slightly opposite to dash direction
+        player.x = enemy.x + enemy.w / 2 - player.w / 2 + recoilDirX * 14;
+        player.y = enemy.y - 6 + recoilDirY * 10;
+        player.vx = recoilDirX * 6.5;
+        player.vy = Math.min(-5.5, recoilDirY * 6.5 - 2.5);
+        player.wallCling = 0;
+
+        spawnParticles(enemy.x + enemy.w / 2, enemy.y + enemy.h / 2, '#38bdf8', 22);
+        spawnParticles(enemy.x + enemy.w / 2, enemy.y + enemy.h / 2, '#facc15', 18);
+        const label = comboCount > 1 ? `EXECUTE x${comboCount}!` : 'ELIMINATED!';
+        floatingTexts.push({ x: enemy.x - 10, y: enemy.y - 8, text: label, life: 36, color: comboCount > 1 ? '#f43f5e' : '#38bdf8' });
+
+        enemies = enemies.filter(e => e !== enemy);
+        updateHUD();
+        return;
+    }
+
+    // Move to wall/object
+    player.x = Math.max(0, targetX - player.w / 2);
+    player.y = Math.max(0, targetY - player.h / 2);
+    player.vx = 0;
+    player.vy = 0;
+    player.wallCling = 0;
+    shockwaves.push({ x: targetX, y: targetY, radius: 4, maxRadius: 34, life: 10, color: '#7dd3fc' });
+    spawnParticles(targetX, targetY, '#7dd3fc', 14);
+}
+
+// ==========================================
+// 8. PIXEL RENDERING (Character matches uploaded images!)
+// ==========================================
+function drawPlayer(x, y, facing, isClinging) {
+    ctx.save();
+    ctx.translate(Math.round(x + player.w / 2), Math.round(y));
+    ctx.scale(facing, 1);
+
+    const bob = player.grounded && Math.abs(player.vx) > 0.5 ? Math.sin(player.animTimer) * 2.5 : 0;
+
+    // Legs (Navy tactical pants from uploaded image)
+    ctx.fillStyle = '#0f172a';
+    const legSwing = player.grounded && Math.abs(player.vx) > 0.5 ? Math.sin(player.animTimer) * 5 : 0;
+    ctx.fillRect(-7 + legSwing, 30, 5, 14);
+    ctx.fillRect(2 - legSwing, 30, 5, 14);
+
+    // Torso: Navy blue jacket (from image_d2a659) + Neon Yellow High-Vis Vest (from image_d2a61f)
+    ctx.fillStyle = '#1e293b'; // Navy base jacket
+    ctx.fillRect(-10, 14 + bob, 20, 18);    ctx.fillStyle = '#0f172a'; // Collar & shoulder strap shadow
+    ctx.fillRect(-10, 14 + bob, 20, 3);
+    ctx.fillStyle = '#d9f99d'; // Bright neon yellow safety vest
+    ctx.fillRect(-8, 15 + bob, 16, 16);
+    ctx.fillStyle = '#bef264'; // Vest inner shading
+    ctx.fillRect(-8, 28 + bob, 16, 3);
+    // Grey reflective stripes on vest + tactical pocket detail
+    ctx.fillStyle = '#94a3b8';
+    ctx.fillRect(-8, 22 + bob, 16, 2);
+    ctx.fillRect(-8, 27 + bob, 16, 2);
+    ctx.fillRect(-6, 15 + bob, 2, 16);
+    ctx.fillRect(4, 15 + bob, 2, 16);
+    ctx.fillStyle = '#475569';
+    ctx.fillRect(-4, 17 + bob, 3, 4); // Chest radio pocket
+    ctx.fillRect(-12, 22 + bob, 4, 2);
+    ctx.fillRect(8, 22 + bob, 4, 2);
+
+    // HEAD: Black Dual-Antenna Transmitter (from image_d2a5be!)
+    ctx.fillStyle = '#18181b';
+    ctx.fillRect(-11, 2 + bob, 22, 12); // Main receiver box
+    ctx.fillStyle = '#27272a';
+    ctx.fillRect(-10, 3 + bob, 20, 4); // Top bevel
+    ctx.fillStyle = '#09090b';
+    ctx.fillRect(-11, 12 + bob, 22, 2); // Bottom shadow edge
+    // Dual Antennas with glossy tips
+    ctx.fillStyle = '#09090b';
+    ctx.fillRect(-9, -12 + bob, 3, 14); // Left antenna
+    ctx.fillRect(6, -12 + bob, 3, 14);  // Right antenna
+    ctx.fillStyle = '#38bdf8';
+    ctx.fillRect(-9, -12 + bob, 3, 2);
+    ctx.fillRect(6, -12 + bob, 3, 2);
+    // Blinking LED Indicators (L, V, P + Sky Blue Signal)
+    ctx.fillStyle = Math.sin(time * 3) > 0 ? '#38bdf8' : '#0ea5e9';
+    ctx.fillRect(-7, 7 + bob, 3, 3);
+    ctx.fillStyle = '#4ade80';
+    ctx.fillRect(-2, 7 + bob, 2, 2);
+    ctx.fillStyle = '#facc15';
+    ctx.fillRect(2, 7 + bob, 2, 2);
+    ctx.fillStyle = '#f43f5e';
+    ctx.fillRect(6, 7 + bob, 2, 2);
+
+    ctx.restore();
+}
+
+function drawEnemy(e) {
+    ctx.save();
+    ctx.translate(Math.round(e.x + e.w / 2), Math.round(e.y));
+    ctx.scale(e.facing, 1);
+
+    const flash = e.hitFlash > 0;
+    const bob = Math.sin(e.anim) * 2;
+
+    if (e.type === 'mic') {
+        // Melee Enemy: Detailed Microphone Head
+        ctx.fillStyle = flash ? '#ffffff' : '#334155';
+        ctx.fillRect(-7, 16 + bob, 14, 24); // Body
+        ctx.fillStyle = '#1e293b';
+        ctx.fillRect(-7, 24 + bob, 14, 3); // Belt
+        ctx.fillStyle = flash ? '#ffffff' : '#0f172a';
+        ctx.fillRect(-4, 12 + bob, 8, 6); // Neck
+        // Mic Grille Head with mesh detail
+        ctx.fillStyle = flash ? '#ffffff' : '#94a3b8';
+        ctx.fillRect(-8, -2 + bob, 16, 15);
+        ctx.fillStyle = '#475569';
+        for (let gx = -6; gx <= 4; gx += 4) {
+            ctx.fillRect(gx, 0 + bob, 2, 5);
+        }
+        ctx.fillStyle = '#ef4444'; // Red glowing eye/ring
+        ctx.fillRect(-8, 6 + bob, 16, 3);
+        ctx.fillStyle = '#fca5a5';
+        ctx.fillRect(-4, 7 + bob, 8, 1);
+    } else if (e.type === 'remote') {
+        // Ranged Enemy: Detailed Remote Control Head
+        ctx.fillStyle = flash ? '#ffffff' : '#1e293b';
+        ctx.fillRect(-7, 16 + bob, 14, 24);
+        ctx.fillStyle = flash ? '#ffffff' : '#0f172a';
+        ctx.fillRect(-8, -4 + bob, 16, 22); // Remote head
+        // Top IR emitter tip
+        ctx.fillStyle = '#f43f5e';
+        ctx.fillRect(-2, -7 + bob, 4, 3);
+        // Glowing buttons matrix
+        ctx.fillStyle = '#ef4444';
+        ctx.fillRect(3, -1 + bob, 3, 3);
+        ctx.fillStyle = '#38bdf8';
+        ctx.fillRect(-5, 4 + bob, 3, 2);
+        ctx.fillRect(1, 4 + bob, 3, 2);
+        ctx.fillRect(-5, 8 + bob, 3, 2);
+        ctx.fillRect(1, 8 + bob, 3, 2);
+        ctx.fillStyle = '#94a3b8';
+        ctx.fillRect(-5, 12 + bob, 9, 2);
+    } else if (e.type === 'monitor') {
+        // Tank Enemy: Detailed Heavy CRT Monitor Head
+        ctx.fillStyle = flash ? '#ffffff' : '#1e293b';
+        ctx.fillRect(-16, 22, 32, 32); // Wide tank body
+        ctx.fillStyle = '#334155';
+        ctx.fillRect(-14, 26, 28, 6); // Armor chest plate
+        ctx.fillStyle = flash ? '#ffffff' : '#475569';
+        ctx.fillRect(-20, -2 + bob, 40, 26); // Big CRT Monitor
+        ctx.fillStyle = '#0f172a'; // Screen
+        ctx.fillRect(-16, 2 + bob, 32, 18);
+        // Glass glare & angry pixel face on screen
+        ctx.fillStyle = 'rgba(255,255,255,0.12)';
+        ctx.fillRect(-14, 3 + bob, 10, 3);
+        ctx.fillStyle = '#f43f5e';
+        ctx.fillRect(-10, 6 + bob, 6, 4);
+        ctx.fillRect(4, 6 + bob, 6, 4);
+        ctx.fillRect(-8, 14 + bob, 16, 2);
+    }
+
+    ctx.restore();
+
+    // Small HP bar above enemy
+    if (e.hp < e.maxHp) {
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(e.x, e.y - 10, e.w, 4);
+        ctx.fillStyle = '#f43f5e';
+        ctx.fillRect(e.x, e.y - 10, e.w * (e.hp / e.maxHp), 4);
+    }
+}
+
+function drawReticle() {
+    ctx.save();
+    ctx.translate(mouse.x, mouse.y);
+
+    const color = mouse.inRange ? '#38bdf8' : '#64748b'; // Sky blue in range, GREY out of range!
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 2;
+
+    // Rotating Sanabi-style diamond crosshair
+    ctx.save();
+    ctx.rotate(time * (mouse.targetType === 'enemy' ? 2.5 : 0.8));
+    const size = mouse.targetType === 'enemy' ? 16 : 12;
+    ctx.strokeRect(-size / 2, -size / 2, size, size);
+    ctx.restore();
+
+    // Center dot & outer brackets
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.arc(0, 0, 2.5, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Corner ticks
+    const tick = 14;
+    ctx.beginPath();
+    ctx.moveTo(-tick, -tick + 5); ctx.lineTo(-tick, -tick); ctx.lineTo(-tick + 5, -tick);
+    ctx.moveTo(tick - 5, -tick); ctx.lineTo(tick, -tick); ctx.lineTo(tick, -tick + 5);
+    ctx.moveTo(-tick, tick - 5); ctx.lineTo(-tick, tick); ctx.lineTo(-tick + 5, tick);
+    ctx.moveTo(tick - 5, tick); ctx.lineTo(tick, tick); ctx.lineTo(tick, tick - 5);
+    ctx.stroke();
+
+    ctx.restore();
+}
+
+function draw() {
+    // Deep Cyberpunk Night Sky Gradient
+    const sky = ctx.createLinearGradient(0, 0, 0, viewH);
+    sky.addColorStop(0, '#040712');    // Midnight cyber void
+    sky.addColorStop(0.55, '#0f172a'); // Deep navy haze
+    sky.addColorStop(1, '#1e1b4b');    // Neon indigo horizon glow
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, viewW, viewH);
+
+    // Subtle Cyberpunk Horizon Grid
+    ctx.strokeStyle = 'rgba(56, 189, 248, 0.08)';
+    ctx.lineWidth = 1;
+    const gridOffset = -(camera.x * 0.2) % 60;
+    for (let gx = gridOffset - 60; gx < viewW + 60; gx += 60) {
+        ctx.beginPath();
+        ctx.moveTo(gx, 0);
+        ctx.lineTo(gx, viewH);
+        ctx.stroke();
+    }
+
+    // Distant Megastructure Skyscrapers (Parallax Layer 1)
+    ctx.fillStyle = '#090e1a';
+    const bOffset1 = -(camera.x * 0.08) % 360;
+    for (let bx = bOffset1 - 360; bx < viewW + 360; bx += 360) {
+        ctx.fillRect(bx, viewH - 380, 95, 380);
+        ctx.fillRect(bx + 110, viewH - 290, 120, 290);
+        ctx.fillRect(bx + 245, viewH - 440, 100, 440);
+        // Tiny blinking skyscraper rooftop beacons
+        ctx.fillStyle = Math.sin(time * 2 + bx) > 0 ? '#f43f5e' : '#38bdf8';
+        ctx.fillRect(bx + 46, viewH - 386, 4, 4);
+        ctx.fillRect(bx + 294, viewH - 446, 4, 4);
+        ctx.fillStyle = '#090e1a';
+    }
+
+    // Closer Cyberpunk Buildings with Glowing Neon Windows & Signs (Parallax Layer 2)
+    const bOffset2 = -(camera.x * 0.16) % 440;
+    for (let bx = bOffset2 - 440; bx < viewW + 440; bx += 440) {
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(bx + 20, viewH - 310, 140, 310);
+        ctx.fillRect(bx + 200, viewH - 240, 160, 240);
+        // Neon window strips
+        ctx.fillStyle = 'rgba(56, 189, 248, 0.35)';
+        for (let wy = viewH - 290; wy < viewH - 40; wy += 24) {
+            ctx.fillRect(bx + 36, wy, 18, 6);
+            ctx.fillRect(bx + 68, wy, 18, 6);
+            ctx.fillRect(bx + 100, wy, 18, 6);
+        }
+        // Vertical glowing magenta/cyan neon billboards
+        ctx.fillStyle = '#e879f9';
+        ctx.fillRect(bx + 148, viewH - 260, 8, 90);
+        ctx.fillStyle = '#38bdf8';
+        ctx.fillRect(bx + 212, viewH - 210, 6, 70);
+    }
+
+    // Apply Camera & Screen Shake
+    ctx.save();
+    const sx = shakeTime > 0 ? (Math.random() - 0.5) * shakeMag : 0;
+    const sy = shakeTime > 0 ? (Math.random() - 0.5) * shakeMag : 0;
+    ctx.translate(-Math.round(camera.x) + sx, -Math.round(camera.y) + sy);
+
+    // Floating Neon Dust / Rain Streaks
+    for (const d of ambientDust) {
+        ctx.fillStyle = d.color;
+        ctx.globalAlpha = 0.55;
+        ctx.fillRect(d.x, d.y, d.size, d.size * 2.5);
+    }
+    ctx.globalAlpha = 1;
+
+    // Draw Dash Range Circle faintly around player
+    ctx.strokeStyle = 'rgba(56, 189, 248, 0.22)';
+    ctx.setLineDash([6, 6]);
+    ctx.beginPath();
+    ctx.arc(player.x + player.w / 2, player.y + player.h / 2, DASH_MAX_DIST, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Draw Cyberpunk Metallic Platforms with Glowing Neon Edges
+    for (const w of walls) {
+        // Dark steel body
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(w.x, w.y, w.w, w.h);
+        // Tech panel plating details
+        ctx.fillStyle = '#1e293b';
+        for (let bx = w.x + 8; bx < w.x + w.w - 16; bx += 32) {
+            ctx.fillRect(bx, w.y + 12, 20, 8);
+            if (w.h > 40) ctx.fillRect(bx + 6, w.y + 28, 16, 10);
+        }
+        // Glowing sky-blue neon top rail
+        ctx.fillStyle = '#38bdf8';
+        ctx.fillRect(w.x, w.y, w.w, 4);
+        ctx.fillStyle = '#0284c7';
+        ctx.fillRect(w.x, w.y + 4, w.w, 3);
+        // Subtle neon frame outline
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.35)';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(w.x, w.y, w.w, w.h);
+    }
+    // Draw Exit Portal (Red/LOCKED if enemies remain, Sky Blue/EXIT when clear)
+    const portalUnlocked = enemies.length === 0;
+    ctx.fillStyle = portalUnlocked ? 'rgba(56, 189, 248, 0.25)' : 'rgba(244, 63, 94, 0.2)';
+    ctx.fillRect(portal.x, portal.y, portal.w, portal.h);
+    ctx.strokeStyle = portalUnlocked ? '#38bdf8' : '#f43f5e';
+    ctx.lineWidth = 3;
+    ctx.strokeRect(portal.x, portal.y, portal.w, portal.h);
+    ctx.fillStyle = portalUnlocked ? '#e0f2fe' : '#fda4af';
+    ctx.font = 'bold 11px Orbitron, sans-serif';
+    ctx.fillText(portalUnlocked ? 'EXIT' : 'LOCKED', portal.x + (portalUnlocked ? 8 : 0), portal.y - 8);
+
+    // Draw Lightning Bolts
+    for (const b of lightningBolts) {
+        ctx.strokeStyle = '#7dd3fc';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(b.x1, b.y1);
+        for (let i = 1; i < 6; i++) {
+            const t = i / 6;
+            const jx = b.x1 + (b.x2 - b.x1) * t + (Math.random() - 0.5) * 32;
+            const jy = b.y1 + (b.y2 - b.y1) * t + (Math.random() - 0.5) * 32;
+            ctx.lineTo(jx, jy);
+        }
+        ctx.lineTo(b.x2, b.y2);
+        ctx.stroke();
+    }
+
+    // Draw Enemies + overhead red marker arrow
+    for (const e of enemies) {
+        drawEnemy(e);
+        const ex = e.x + e.w / 2;
+        const ey = e.y - 14 + Math.sin(time * 2) * 3;
+        ctx.fillStyle = '#ef4444';
+        ctx.beginPath();
+        ctx.moveTo(ex, ey + 7);
+        ctx.lineTo(ex - 6, ey - 3);
+        ctx.lineTo(ex + 6, ey - 3);
+        ctx.closePath();
+        ctx.fill();
+    }
+
+    // Draw Projectiles (Frequency Waves)
+    for (const p of projectiles) {
+        ctx.fillStyle = '#38bdf8';
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, 6, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#e0f2fe';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+    }
+
+    // Draw Player (blinks if invulnerable)
+    if (player.invuln % 6 < 4) {
+        drawPlayer(player.x, player.y, player.facing, player.wallCling !== 0);
+    }
+
+    // Draw Aim Line when in range
+    if (mouse.inRange && gameState === 'PLAYING') {
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.25)';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(player.x + player.w / 2, player.y + player.h / 2);
+        ctx.lineTo(mouse.worldX, mouse.worldY);
+        ctx.stroke();
+    }
+
+    // Draw Particles
+    for (const p of particles) {
+        ctx.fillStyle = p.color;
+        ctx.fillRect(p.x, p.y, p.size, p.size);
+    }
+
+    // Draw Expanding Shockwave Rings
+    for (const s of shockwaves) {
+        ctx.save();
+        ctx.strokeStyle = s.color;
+        ctx.globalAlpha = s.life / 16;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, s.radius, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+    }
+
+    // Floating Texts
+    ctx.font = 'bold 14px Orbitron, sans-serif';
+    for (const t of floatingTexts) {
+        ctx.fillStyle = t.color;
+        ctx.fillText(t.text, t.x, t.y);
+    }
+
+    ctx.restore();
+
+    // Draw Red Directional Arrows on screen edges for off-screen enemies
+    const margin = 36;
+    for (const e of enemies) {
+        const sx = (e.x + e.w / 2) - camera.x;
+        const sy = (e.y + e.h / 2) - camera.y;
+        const onScreen = sx >= 20 && sx <= viewW - 20 && sy >= 20 && sy <= viewH - 20;
+        if (!onScreen) {
+            const cx = viewW / 2;
+            const cy = viewH / 2;
+            const angle = Math.atan2(sy - cy, sx - cx);
+            const clampedX = Math.max(margin, Math.min(viewW - margin, sx));
+            const clampedY = Math.max(margin + 30, Math.min(viewH - margin - 30, sy));
+
+            ctx.save();
+            ctx.translate(clampedX, clampedY);
+            ctx.rotate(angle);
+            ctx.fillStyle = '#ef4444';
+            ctx.strokeStyle = '#fecaca';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(12, 0);
+            ctx.lineTo(-8, -8);
+            ctx.lineTo(-4, 0);
+            ctx.lineTo(-8, 8);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+            ctx.restore();
+        }
+    }
+
+    // Draw Custom Sanabi Reticle on top
+    if (gameState === 'PLAYING') {
+        drawReticle();
+    }
+}
+
+function gameLoop() {
+    update();
+    draw();
+    requestAnimationFrame(gameLoop);
+}
+
+// ==========================================
+// 9. UI & BUTTON LISTENERS
+// ==========================================
+document.getElementById('startBtn').addEventListener('click', () => {
+    initAudio();
+    document.getElementById('titleScreen').classList.add('hidden');
+    document.body.classList.add('playing');
+    loadStage(0);
+    gameState = 'PLAYING';
+});
+
+document.getElementById('modalBtn').addEventListener('click', () => {
+    initAudio();
+    document.getElementById('messageModal').classList.add('hidden');
+    document.body.classList.add('playing');
+    if (gameState === 'STAGE_CLEAR') {
+        loadStage(currentStageIdx + 1);
+    } else if (gameState === 'GAME_OVER') {
+        loadStage(currentStageIdx);
+    } else if (gameState === 'VICTORY') {
+        loadStage(0);
+    }
+    gameState = 'PLAYING';
+});
+
+// Start rendering loop
+requestAnimationFrame(gameLoop);
+</script>
+</body>
+</html>

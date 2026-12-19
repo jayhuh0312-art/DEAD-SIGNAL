@@ -984,63 +984,85 @@ function performLightningDash() {
 // ==========================================
 function drawPlayer(x, y, facing, isClinging) {
     ctx.save();
-    ctx.translate(Math.round(x + player.w / 2), Math.round(y));
-    ctx.scale(facing, 1);
+    const moving = player.grounded && Math.abs(player.vx) > 0.5;
+    const run = moving ? Math.sin(player.animTimer * 1.15) : 0;
+    const bob = moving ? Math.abs(Math.sin(player.animTimer * 1.15)) * 1.6 : (isClinging ? Math.sin(time * 5) : 0);
+    // Larger, layered pixel silhouette; collision dimensions remain unchanged.
+    ctx.translate(Math.round(x + player.w / 2), Math.round(y + 43));
+    ctx.scale(facing * 1.28, 1.28);
+    ctx.translate(0, -43 + bob);
 
-    const bob = player.grounded && Math.abs(player.vx) > 0.5 ? Math.sin(player.animTimer) * 2.5 : 0;
+    // Ground contact shadow and subtle signal aura
+    ctx.save();
+    ctx.globalAlpha = 0.32;
+    ctx.fillStyle = '#020617';
+    ctx.beginPath(); ctx.ellipse(0, 45, 12, 3, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+    ctx.shadowColor = '#38bdf8'; ctx.shadowBlur = 9;
+    ctx.fillStyle = 'rgba(56,189,248,0.12)';
+    ctx.fillRect(-12, 1, 24, 43);
+    ctx.shadowBlur = 0;
 
-    // Legs (Navy tactical pants from uploaded image)
-    ctx.fillStyle = '#0f172a';
-    const legSwing = player.grounded && Math.abs(player.vx) > 0.5 ? Math.sin(player.animTimer) * 5 : 0;
-    ctx.fillRect(-7 + legSwing, 30, 5, 14);
-    ctx.fillRect(2 - legSwing, 30, 5, 14);
-
-    // Torso: Navy blue jacket (from image_d2a659) + Neon Yellow High-Vis Vest (from image_d2a61f)
-    ctx.fillStyle = '#1e293b'; // Navy base jacket
-    ctx.fillRect(-10, 14 + bob, 20, 18);    ctx.fillStyle = '#0f172a'; // Collar & shoulder strap shadow
-    ctx.fillRect(-10, 14 + bob, 20, 3);
-    ctx.fillStyle = '#d9f99d'; // Bright neon yellow safety vest
-    ctx.fillRect(-8, 15 + bob, 16, 16);
-    ctx.fillStyle = '#bef264'; // Vest inner shading
-    ctx.fillRect(-8, 28 + bob, 16, 3);
-    // Grey reflective stripes on vest + tactical pocket detail
-    ctx.fillStyle = '#94a3b8';
-    ctx.fillRect(-8, 22 + bob, 16, 2);
-    ctx.fillRect(-8, 27 + bob, 16, 2);
-    ctx.fillRect(-6, 15 + bob, 2, 16);
-    ctx.fillRect(4, 15 + bob, 2, 16);
-    ctx.fillStyle = '#475569';
-    ctx.fillRect(-4, 17 + bob, 3, 4); // Chest radio pocket
-    ctx.fillRect(-12, 22 + bob, 4, 2);
-    ctx.fillRect(8, 22 + bob, 4, 2);
-
-    // HEAD: Black Dual-Antenna Transmitter (from image_d2a5be!)
-    ctx.fillStyle = '#18181b';
-    ctx.fillRect(-11, 2 + bob, 22, 12); // Main receiver box
-    ctx.fillStyle = '#27272a';
-    ctx.fillRect(-10, 3 + bob, 20, 4); // Top bevel
-    ctx.fillStyle = '#09090b';
-    ctx.fillRect(-11, 12 + bob, 22, 2); // Bottom shadow edge
-    // Dual Antennas with glossy tips
-    ctx.fillStyle = '#09090b';
-    ctx.fillRect(-9, -12 + bob, 3, 14); // Left antenna
-    ctx.fillRect(6, -12 + bob, 3, 14);  // Right antenna
+    // Boots and articulated legs
+    const stride = moving ? run * 4.2 : 0;
+    ctx.fillStyle = '#050b18';
+    ctx.fillRect(-7 + stride, 34, 6, 9);
+    ctx.fillRect(2 - stride, 34, 6, 9);
+    ctx.fillStyle = '#26364c';
+    ctx.fillRect(-7 + stride, 35, 5, 5);
+    ctx.fillRect(2 - stride, 35, 5, 5);
+    ctx.fillStyle = '#8da4b8';
+    ctx.fillRect(-7 + stride, 40, 7, 2);
+    ctx.fillRect(1 - stride, 40, 7, 2);
     ctx.fillStyle = '#38bdf8';
-    ctx.fillRect(-9, -12 + bob, 3, 2);
-    ctx.fillRect(6, -12 + bob, 3, 2);
-    // Blinking LED Indicators (L, V, P + Sky Blue Signal)
-    ctx.fillStyle = Math.sin(time * 3) > 0 ? '#38bdf8' : '#0ea5e9';
-    ctx.fillRect(-7, 7 + bob, 3, 3);
-    ctx.fillStyle = '#4ade80';
-    ctx.fillRect(-2, 7 + bob, 2, 2);
-    ctx.fillStyle = '#facc15';
-    ctx.fillRect(2, 7 + bob, 2, 2);
-    ctx.fillStyle = '#f43f5e';
-    ctx.fillRect(6, 7 + bob, 2, 2);
+    ctx.fillRect(-6 + stride, 36, 2, 2);
+    ctx.fillRect(3 - stride, 36, 2, 2);
 
+    // Navy utility uniform, shoulder silhouette and vest depth
+    ctx.fillStyle = '#070f20'; ctx.fillRect(-11, 16, 22, 19);
+    ctx.fillStyle = '#1e293b'; ctx.fillRect(-9, 16, 18, 16);
+    ctx.fillStyle = '#334155'; ctx.fillRect(-10, 17, 3, 10);
+    ctx.fillRect(7, 17, 3, 10);
+    ctx.fillStyle = '#a3e635'; ctx.fillRect(-8, 17, 16, 15);
+    ctx.fillStyle = '#d9f99d'; ctx.fillRect(-7, 18, 5, 12);
+    ctx.fillRect(3, 18, 4, 12);
+    ctx.fillStyle = '#65a30d'; ctx.fillRect(-8, 29, 16, 3);
+    ctx.fillStyle = '#e2e8f0'; ctx.fillRect(-8, 23, 16, 2);
+    ctx.fillRect(-7, 28, 14, 2);
+    ctx.fillStyle = '#475569'; ctx.fillRect(-4, 18, 7, 5);
+    ctx.fillStyle = '#0f172a'; ctx.fillRect(-3, 19, 5, 3);
+    ctx.fillStyle = '#38bdf8'; ctx.fillRect(-2, 20, 2, 1);
+    // Belt, radio, shoulder straps and utility pockets
+    ctx.fillStyle = '#111827'; ctx.fillRect(-9, 32, 18, 3);
+    ctx.fillStyle = '#94a3b8'; ctx.fillRect(-2, 32, 4, 2);
+    ctx.fillStyle = '#334155'; ctx.fillRect(-11, 25, 4, 6); ctx.fillRect(7, 25, 4, 6);
+    ctx.fillStyle = '#64748b'; ctx.fillRect(8, 26, 2, 2);
+
+    // Transmitter head: beveled casing, antenna bases, glass display
+    ctx.fillStyle = '#02040a'; ctx.fillRect(-12, 2, 24, 14);
+    ctx.fillStyle = '#111827'; ctx.fillRect(-11, 2, 22, 11);
+    ctx.fillStyle = '#374151'; ctx.fillRect(-10, 3, 18, 2);
+    ctx.fillStyle = '#050914'; ctx.fillRect(-12, 13, 24, 3);
+    ctx.fillStyle = '#64748b'; ctx.fillRect(-10, 5, 2, 5);
+    ctx.fillStyle = '#0ea5e9'; ctx.fillRect(-7, 6, 9, 5);
+    ctx.fillStyle = '#082f49'; ctx.fillRect(-6, 7, 7, 3);
+    ctx.fillStyle = Math.sin(time * 4) > 0 ? '#7dd3fc' : '#0284c7';
+    ctx.fillRect(-5, 8, 3, 1);
+    ctx.fillStyle = '#4ade80'; ctx.fillRect(4, 7, 2, 2);
+    ctx.fillStyle = '#facc15'; ctx.fillRect(8, 7, 2, 2);
+    // Twin antennae with metal joints and pulsing tips
+    ctx.fillStyle = '#020617'; ctx.fillRect(-9, -11, 3, 14); ctx.fillRect(6, -11, 3, 14);
+    ctx.fillStyle = '#64748b'; ctx.fillRect(-9, -5, 3, 2); ctx.fillRect(6, -5, 3, 2);
+    ctx.fillStyle = '#38bdf8'; ctx.fillRect(-9, -12, 3, 3); ctx.fillRect(6, -12, 3, 3);
+    ctx.fillStyle = '#bae6fd'; ctx.fillRect(-8, -12, 1, 1); ctx.fillRect(7, -12, 1, 1);
+
+    // Rim light and small reflective pixels
+    ctx.globalAlpha = 0.8;
+    ctx.fillStyle = '#67e8f9'; ctx.fillRect(10, 18, 1, 10); ctx.fillRect(8, 34, 2, 1);
+    ctx.fillStyle = '#fef08a'; ctx.fillRect(-7, 19, 1, 3);
+    ctx.globalAlpha = 1;
     ctx.restore();
 }
-
 function drawEnemy(e) {
     ctx.save();
     ctx.translate(Math.round(e.x + e.w / 2), Math.round(e.y));
@@ -1150,6 +1172,65 @@ function drawReticle() {
     ctx.restore();
 }
 
+
+// Cinematic layered pixel skyline: parallax towers, atmospheric haze and animated windows.
+function drawCinematicSkyline() {
+    const horizon = viewH - 8;
+    const haze = ctx.createRadialGradient(viewW * 0.52, viewH * 0.72, 10, viewW * 0.52, viewH * 0.72, viewW * 0.8);
+    haze.addColorStop(0, 'rgba(14,165,233,0.16)');
+    haze.addColorStop(0.55, 'rgba(79,70,229,0.08)');
+    haze.addColorStop(1, 'rgba(2,6,23,0)');
+    ctx.fillStyle = haze; ctx.fillRect(0, 0, viewW, viewH);
+
+    // Distant industrial towers
+    const far = -((camera.x * 0.055) % 520);
+    for (let x = far - 520; x < viewW + 520; x += 520) {
+        const towers = [[0, viewH-300, 72,300],[82,viewH-220,94,220],[190,viewH-390,86,390],[290,viewH-270,76,270],[382,viewH-340,112,340]];
+        for (let k=0;k<towers.length;k++) {
+            const [ox,ty,w,h]=towers[k], bx=x+ox;
+            ctx.fillStyle = k%2 ? '#101a31' : '#0a1428';
+            ctx.fillRect(bx,ty,w,h);
+            ctx.fillStyle = '#1e3150'; ctx.fillRect(bx+4,ty+5,w-8,3);
+            ctx.fillStyle = 'rgba(56,189,248,0.38)';
+            for(let wy=ty+18;wy<h+ty-12;wy+=19) for(let wx=bx+9;wx<bx+w-8;wx+=17) {
+                const blink=Math.sin(time*1.4+wx*0.03+wy*0.02);
+                if(blink>0.05) ctx.fillRect(wx,wy,7,3);
+            }
+            ctx.fillStyle = '#38bdf8'; ctx.fillRect(bx+w/2-1,ty-8,2,8);
+            ctx.fillStyle = '#f43f5e'; ctx.fillRect(bx+w/2-1,ty-10,2,2);
+        }
+    }
+    // Mid-distance rooftops with antennas and billboard lightboxes
+    const mid = -((camera.x * 0.13) % 390);
+    for(let x=mid-390;x<viewW+390;x+=390) {
+        const base=viewH-5;
+        ctx.fillStyle='#111c32'; ctx.fillRect(x+8,base-170,118,170);
+        ctx.fillRect(x+142,base-245,102,245);
+        ctx.fillRect(x+263,base-135,112,135);
+        ctx.fillStyle='#243651'; ctx.fillRect(x+8,base-170,118,5); ctx.fillRect(x+142,base-245,102,5);
+        ctx.fillStyle='rgba(14,165,233,0.52)';
+        for(let yy=base-150;yy<base-16;yy+=17) {
+            ctx.fillRect(x+20,yy,12,5);ctx.fillRect(x+43,yy,12,5);ctx.fillRect(x+83,yy,12,5);
+        }
+        ctx.fillStyle='rgba(217,70,239,0.8)';ctx.fillRect(x+151,base-215,4,48);
+        ctx.fillStyle='rgba(56,189,248,0.8)';ctx.fillRect(x+236,base-205,3,65);
+        ctx.fillStyle='#64748b';ctx.fillRect(x+58,base-188,2,18);ctx.fillRect(x+54,base-188,10,2);
+        // Rooftop warning lights
+        ctx.fillStyle=Math.sin(time*3+x)>0?'#fb7185':'#7f1d1d';ctx.fillRect(x+192,base-254,4,4);
+    }
+    // Foreground silhouettes create depth without obscuring gameplay
+    const fg = -((camera.x * 0.22) % 280);
+    for(let x=fg-280;x<viewW+280;x+=280) {
+        ctx.fillStyle='rgba(3,8,20,0.52)';
+        ctx.fillRect(x+12,viewH-92,42,92);ctx.fillRect(x+65,viewH-126,58,126);
+        ctx.fillStyle='rgba(34,211,238,0.22)';
+        ctx.fillRect(x+22,viewH-78,3,20);ctx.fillRect(x+79,viewH-108,24,2);
+    }
+    // Atmospheric scanline and distant rain glints
+    ctx.fillStyle='rgba(148,163,184,0.035)';
+    for(let y=0;y<viewH;y+=4) ctx.fillRect(0,y,viewW,1);
+}
+
 function draw() {
     // Deep Cyberpunk Night Sky Gradient
     const sky = ctx.createLinearGradient(0, 0, 0, viewH);
@@ -1170,39 +1251,7 @@ function draw() {
         ctx.stroke();
     }
 
-    // Distant Megastructure Skyscrapers (Parallax Layer 1)
-    ctx.fillStyle = '#090e1a';
-    const bOffset1 = -(camera.x * 0.08) % 360;
-    for (let bx = bOffset1 - 360; bx < viewW + 360; bx += 360) {
-        ctx.fillRect(bx, viewH - 380, 95, 380);
-        ctx.fillRect(bx + 110, viewH - 290, 120, 290);
-        ctx.fillRect(bx + 245, viewH - 440, 100, 440);
-        // Tiny blinking skyscraper rooftop beacons
-        ctx.fillStyle = Math.sin(time * 2 + bx) > 0 ? '#f43f5e' : '#38bdf8';
-        ctx.fillRect(bx + 46, viewH - 386, 4, 4);
-        ctx.fillRect(bx + 294, viewH - 446, 4, 4);
-        ctx.fillStyle = '#090e1a';
-    }
-
-    // Closer Cyberpunk Buildings with Glowing Neon Windows & Signs (Parallax Layer 2)
-    const bOffset2 = -(camera.x * 0.16) % 440;
-    for (let bx = bOffset2 - 440; bx < viewW + 440; bx += 440) {
-        ctx.fillStyle = '#0f172a';
-        ctx.fillRect(bx + 20, viewH - 310, 140, 310);
-        ctx.fillRect(bx + 200, viewH - 240, 160, 240);
-        // Neon window strips
-        ctx.fillStyle = 'rgba(56, 189, 248, 0.35)';
-        for (let wy = viewH - 290; wy < viewH - 40; wy += 24) {
-            ctx.fillRect(bx + 36, wy, 18, 6);
-            ctx.fillRect(bx + 68, wy, 18, 6);
-            ctx.fillRect(bx + 100, wy, 18, 6);
-        }
-        // Vertical glowing magenta/cyan neon billboards
-        ctx.fillStyle = '#e879f9';
-        ctx.fillRect(bx + 148, viewH - 260, 8, 90);
-        ctx.fillStyle = '#38bdf8';
-        ctx.fillRect(bx + 212, viewH - 210, 6, 70);
-    }
+    drawCinematicSkyline();
 
     // Apply Camera & Screen Shake
     ctx.save();
@@ -1246,6 +1295,20 @@ function draw() {
         ctx.strokeStyle = 'rgba(56, 189, 248, 0.35)';
         ctx.lineWidth = 2;
         ctx.strokeRect(w.x, w.y, w.w, w.h);
+        // Layered metal bevels, rivets and animated signal strips
+        ctx.fillStyle = '#334155'; ctx.fillRect(w.x + 2, w.y + 7, Math.max(0,w.w - 4), 2);
+        ctx.fillStyle = '#020617'; ctx.fillRect(w.x + 2, w.y + w.h - 4, Math.max(0,w.w - 4), 4);
+        for (let rx=w.x+9; rx<w.x+w.w-6; rx+=42) {
+            ctx.fillStyle='#64748b'; ctx.fillRect(rx,w.y+10,3,3);
+            ctx.fillStyle='#0f172a'; ctx.fillRect(rx+1,w.y+11,1,1);
+        }
+        if (w.w > 70) {
+            ctx.fillStyle='rgba(250,204,21,0.72)';
+            for(let hx=w.x+12;hx<w.x+Math.min(w.w-8,54);hx+=12) ctx.fillRect(hx,w.y+2,6,2);
+        }
+        ctx.fillStyle='rgba(56,189,248,0.75)';
+        const pulseX=w.x+((time*34)%(Math.max(1,w.w)));
+        ctx.fillRect(pulseX,w.y+1,5,2);
     }
     // Draw Exit Portal (Red/LOCKED if enemies remain, Sky Blue/EXIT when clear)
     const portalUnlocked = enemies.length === 0;

@@ -522,6 +522,8 @@ const STAGES = [
 ];
 
 let walls = [];
+let shieldFloorY = 760;
+let shieldFloorWidth = 2200;
 let enemies = [];
 let portal = { x: 0, y: 0, w: 48, h: 64 };
 
@@ -545,6 +547,10 @@ function loadStage(idx) {
     currentStageIdx = idx;
     const s = STAGES[idx];
     walls = s.walls.map(w => ({ ...w }));
+    // Lethal energy barrier below the lowest safe platform in this sector.
+    const lowestSafeEdge = Math.max(...walls.map(w => w.y + w.h));
+    shieldFloorY = lowestSafeEdge + 82;
+    shieldFloorWidth = Math.max(...walls.map(w => w.x + w.w), s.portal.x + 120) + 260;
     portal = { x: s.portal.x, y: s.portal.y, w: 48, h: 64 };
     enemies = s.enemies.map(e => ({
         ...e,
@@ -767,14 +773,17 @@ function update() {
         }
     }
 
-    // Fall out of map
-    if (player.y > 1200) {
+    // Contact with the shield is instant death; a dash cannot rescue the player after crossing it.
+    if (player.y + player.h >= shieldFloorY) {
+        player.y = shieldFloorY - player.h;
         player.hp = 0;
+        player.vx = 0; player.vy = 0;
         gameState = 'GAME_OVER';
         document.body.classList.remove('playing');
         playSound('hurt');
+        spawnParticles(player.x + player.w/2, shieldFloorY, '#38bdf8', 30);
         updateHUD();
-        showModal('SIGNAL LOST', '추락했습니다. 다시 도전하세요!', 'RETRY');
+        showModal('SIGNAL LOST', '하단 보호막에 접촉했습니다. 추락 구역에서는 살아남을 수 없습니다!', 'RETRY');
         return;
     }
 
@@ -1331,6 +1340,35 @@ function draw() {
     ctx.arc(player.x + player.w / 2, player.y + player.h / 2, DASH_MAX_DIST, 0, Math.PI * 2);
     ctx.stroke();
     ctx.setLineDash([]);
+
+    // Lethal shield floor: energized kill plane below the playable stage.
+    const shieldGlow = 0.68 + Math.sin(time * 3.2) * 0.18;
+    const shieldLeft = -180;
+    const shieldWidth = shieldFloorWidth + 360;
+    const shieldTop = shieldFloorY - 9;
+    const shieldGradient = ctx.createLinearGradient(0, shieldFloorY, 0, shieldFloorY + 190);
+    shieldGradient.addColorStop(0, 'rgba(14,165,233,0.22)');
+    shieldGradient.addColorStop(0.16, 'rgba(8,47,73,0.34)');
+    shieldGradient.addColorStop(1, 'rgba(2,6,23,0.94)');
+    ctx.fillStyle = shieldGradient;
+    ctx.fillRect(shieldLeft, shieldFloorY, shieldWidth, 220);
+    ctx.save();
+    ctx.shadowColor = '#38bdf8'; ctx.shadowBlur = 24;
+    ctx.fillStyle = 'rgba(14,165,233,' + shieldGlow + ')';
+    ctx.fillRect(shieldLeft, shieldTop, shieldWidth, 5);
+    ctx.fillStyle = '#e0f2fe'; ctx.fillRect(shieldLeft, shieldFloorY - 2, shieldWidth, 1);
+    ctx.restore();
+    for (let sx=shieldLeft + ((time*46)%72); sx<shieldLeft+shieldWidth; sx+=72) {
+        ctx.fillStyle = 'rgba(56,189,248,.28)';
+        ctx.fillRect(sx, shieldFloorY + 7, 28, 3);
+        ctx.fillStyle = 'rgba(251,113,133,.7)';
+        ctx.fillRect(sx+30, shieldFloorY + 7, 8, 3);
+    }
+    for (let sx=shieldLeft+24; sx<shieldLeft+shieldWidth; sx+=160) {
+        ctx.fillStyle='#0f172a'; ctx.fillRect(sx,shieldFloorY-17,5,17);
+        ctx.fillStyle='#38bdf8'; ctx.fillRect(sx-2,shieldFloorY-18,9,3);
+        ctx.fillStyle='rgba(56,189,248,.55)'; ctx.fillRect(sx+1,shieldFloorY-34,2,14);
+    }
 
     // Draw Cyberpunk Metallic Platforms with Glowing Neon Edges
     for (const w of walls) {

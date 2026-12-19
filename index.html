@@ -1018,158 +1018,181 @@ function performLightningDash() {
 function drawPlayer(x, y, facing, isClinging) {
     ctx.save();
     const moving = player.grounded && Math.abs(player.vx) > 0.5;
-    const run = moving ? Math.sin(player.animTimer * 0.95) : 0;
-    const stride = moving ? run * 4.5 : 0;
-    const bob = moving ? Math.abs(Math.sin(player.animTimer * 0.95)) * 1.2 : (isClinging ? Math.sin(time * 5) : 0);
-    ctx.translate(Math.round(x + player.w / 2), Math.round(y + 43));
+    const run = moving ? Math.sin(player.animTimer * 0.72) : 0;
+    const stride = moving ? run * 3.8 : 0;
+    const bob = moving ? Math.abs(Math.sin(player.animTimer * 0.72)) * 1.1 : (isClinging ? Math.sin(time * 4) : 0);
+    const pulse = 0.72 + Math.sin(time * 4) * 0.12;
+    ctx.translate(Math.round(x + player.w / 2), Math.round(y + 44));
     ctx.scale(facing || 1, 1);
-    ctx.translate(0, -43 + bob);
+    ctx.translate(0, -44 + bob);
+    ctx.scale(1.16, 1.16);
 
-    // Clear SIDE PROFILE: one visible front-facing side, narrow torso and staggered limbs.
-    ctx.fillStyle = 'rgba(1,5,14,0.55)';
-    ctx.beginPath(); ctx.ellipse(0, 44, 11, 3, 0, 0, Math.PI * 2); ctx.fill();
+    const rr = (px, py, w, h, r, fill, stroke, sw=1) => {
+        ctx.beginPath(); ctx.roundRect(px, py, w, h, r);
+        if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+        if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = sw; ctx.stroke(); }
+    };
+    const metal = ctx.createLinearGradient(-9, 0, 10, 0);
+    metal.addColorStop(0, '#111827'); metal.addColorStop(.38, '#64748b'); metal.addColorStop(.72, '#293548'); metal.addColorStop(1, '#080f1c');
+    const cloth = ctx.createLinearGradient(-7, 0, 9, 0);
+    cloth.addColorStop(0, '#101d31'); cloth.addColorStop(.5, '#263b55'); cloth.addColorStop(1, '#0b1424');
 
-    // Far leg first, then near leg; knees and boots point toward the facing direction.
-    ctx.strokeStyle = '#101827'; ctx.lineWidth = 5; ctx.lineCap = 'square';
-    ctx.beginPath(); ctx.moveTo(-1, 29); ctx.lineTo(-3 + stride * 0.45, 35); ctx.lineTo(1 + stride, 40); ctx.stroke();
-    ctx.fillStyle = '#0b1220'; ctx.fillRect(-2 + stride, 39, 9, 4);
-    ctx.fillStyle = '#94a3b8'; ctx.fillRect(2 + stride, 39, 4, 1);
-    ctx.strokeStyle = '#26384d';
-    ctx.beginPath(); ctx.moveTo(2, 29); ctx.lineTo(5 - stride * 0.45, 35); ctx.lineTo(8 - stride, 40); ctx.stroke();
-    ctx.fillStyle = '#111827'; ctx.fillRect(5 - stride, 39, 10, 4);
-    ctx.fillStyle = '#facc15'; ctx.fillRect(11 - stride, 39, 3, 2);
+    // Ground shadow and subtle character rim light.
+    ctx.fillStyle = 'rgba(0,5,16,.55)';
+    ctx.beginPath(); ctx.ellipse(1, 44, 13, 3.4, 0, 0, Math.PI*2); ctx.fill();
+    ctx.shadowColor = 'rgba(56,189,248,.28)'; ctx.shadowBlur = 8;
 
-    // Slim side-on torso in construction uniform.
-    ctx.fillStyle = '#0b1424'; ctx.fillRect(-5, 15, 12, 18);
-    ctx.fillStyle = '#26384d'; ctx.fillRect(-4, 16, 10, 15);
-    ctx.fillStyle = '#eab308'; ctx.fillRect(1, 15, 7, 16);
-    ctx.fillStyle = '#fef08a'; ctx.fillRect(2, 16, 2, 13);
-    ctx.fillStyle = '#f8fafc'; ctx.fillRect(1, 22, 7, 2); ctx.fillRect(1, 28, 7, 2);
-    ctx.fillStyle = '#111827'; ctx.fillRect(-4, 30, 12, 3);
-    ctx.fillStyle = '#64748b'; ctx.fillRect(5, 30, 3, 4);
-    // Tool pouch and radio visible on the near side.
-    ctx.fillStyle = '#374151'; ctx.fillRect(-5, 23, 4, 7);
-    ctx.fillStyle = '#facc15'; ctx.fillRect(-4, 24, 2, 3);
+    // Far leg, articulated knee and reinforced work boot.
+    ctx.strokeStyle = '#101827'; ctx.lineWidth = 5.5; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    ctx.beginPath(); ctx.moveTo(-2,29); ctx.lineTo(-4+stride*.4,35); ctx.lineTo(0+stride,40); ctx.stroke();
+    rr(-4+stride,38,10,5,1,'#101827','#64748b',.7);
+    rr(1+stride,39,5,2,1,'#facc15');
+    // Near leg with knee pad and reflective seam.
+    ctx.strokeStyle = '#26384d'; ctx.lineWidth = 6;
+    ctx.beginPath(); ctx.moveTo(3,29); ctx.lineTo(6-stride*.35,35); ctx.lineTo(9-stride,40); ctx.stroke();
+    rr(2-stride*.35,32,6,5,1,'#334155','#94a3b8',.8);
+    rr(5-stride,38,11,5,1,'#080f1c','#64748b',.8);
+    rr(11-stride,39,4,2,1,'#facc15');
+    ctx.fillStyle='rgba(255,255,255,.55)'; ctx.fillRect(7-stride,39,4,1);
 
-    // Far arm sits behind the torso; near arm swings with the stride.
-    ctx.strokeStyle = '#17263a'; ctx.lineWidth = 4;
-    ctx.beginPath(); ctx.moveTo(-2, 18); ctx.lineTo(-5, 24); ctx.lineTo(-3, 28); ctx.stroke();
-    const armSwing = moving ? -run * 2.5 : (isClinging ? -3 : 0);
-    ctx.strokeStyle = '#26384d'; ctx.lineWidth = 5;
-    ctx.beginPath(); ctx.moveTo(5, 17); ctx.lineTo(8 + armSwing, 23); ctx.lineTo(9 + armSwing, 28); ctx.stroke();
-    ctx.fillStyle = '#eab308'; ctx.fillRect(6 + armSwing, 21, 5, 5);
-    ctx.fillStyle = '#111827'; ctx.fillRect(8 + armSwing, 27, 5, 3);
+    // Work trousers, utility belt and layered high-visibility jacket.
+    rr(-6,15,14,17,3,cloth,'#080f1c',1);
+    rr(-2,17,9,12,2,'#172b42','#49627d',.7);
+    rr(1,14,8,17,2,'#eab308','#854d0e',.8);
+    rr(2,16,2,13,1,'#fff2a6');
+    rr(5,16,2,13,1,'#facc15');
+    ctx.fillStyle='#f8fafc'; ctx.fillRect(1,22,7,2); ctx.fillRect(1,28,7,2);
+    rr(-6,29,15,4,1,'#080f1c','#64748b',.7);
+    rr(-6,22,4,8,1,'#374151','#94a3b8',.7);
+    rr(-5,23,2,4,0,'#facc15');
+    rr(6,30,3,4,1,'#64748b','#cbd5e1',.5);
+    // Jacket stitching, shoulder patch and radio.
+    ctx.strokeStyle='rgba(226,232,240,.6)'; ctx.lineWidth=.7;
+    ctx.beginPath(); ctx.moveTo(-4,18); ctx.lineTo(-4,28); ctx.moveTo(0,18); ctx.lineTo(0,21); ctx.stroke();
+    rr(-5,16,5,4,1,'#334155','#94a3b8',.6);
+    rr(-7,23,3,6,1,'#0f172a','#38bdf8',.6);
+    ctx.fillStyle='#38bdf8'; ctx.fillRect(-6,24,1,2);
 
-    // Set-top-box head shown in profile, with TWO antennas clearly separated along its top.
-    ctx.fillStyle = '#02050b'; ctx.fillRect(-7, 1, 17, 14);
-    ctx.fillStyle = '#1f2937'; ctx.fillRect(-6, 2, 15, 10);
-    ctx.fillStyle = '#64748b'; ctx.fillRect(-5, 2, 12, 2);
-    ctx.fillStyle = '#050914'; ctx.fillRect(-7, 12, 17, 3);
-    // Small side-facing status display and ports.
-    ctx.fillStyle = '#082f49'; ctx.fillRect(3, 5, 5, 5);
-    ctx.fillStyle = '#38bdf8'; ctx.fillRect(4, 6, 3, 2);
-    ctx.fillStyle = Math.sin(time * 5) > 0 ? '#7dd3fc' : '#0284c7'; ctx.fillRect(5, 9, 2, 1);
-    ctx.fillStyle = '#4ade80'; ctx.fillRect(-4, 7, 2, 2);
-    const antennaWobble = moving ? Math.sin(player.animTimer * 1.9) * 1.2 : Math.sin(time * 2) * 0.35;
-    ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.moveTo(-4, 2); ctx.lineTo(-5 + antennaWobble, -9); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(6, 2); ctx.lineTo(7 - antennaWobble, -9); ctx.stroke();
-    ctx.fillStyle = '#38bdf8'; ctx.fillRect(-6 + antennaWobble, -11, 3, 3);
-    ctx.fillStyle = '#facc15'; ctx.fillRect(6 - antennaWobble, -11, 3, 3);
-    ctx.fillStyle = '#0ea5e9'; ctx.fillRect(8, 13, 2, 1);
+    // Far arm and near articulated sleeve; hands are gloved.
+    ctx.strokeStyle='#101827'; ctx.lineWidth=4.5; ctx.lineCap='round';
+    ctx.beginPath(); ctx.moveTo(-3,18); ctx.lineTo(-6,23); ctx.lineTo(-4,28); ctx.stroke();
+    const armSwing = moving ? -run*2.1 : (isClinging ? -3 : 0);
+    ctx.strokeStyle='#344b65'; ctx.lineWidth=6;
+    ctx.beginPath(); ctx.moveTo(5,17); ctx.lineTo(8+armSwing,22); ctx.lineTo(9+armSwing,27); ctx.stroke();
+    rr(5+armSwing,19,5,5,1,'#eab308','#fef08a',.6);
+    rr(7+armSwing,25,5,4,1,'#111827','#64748b',.7);
+    rr(8+armSwing,27,4,3,1,'#cbd5e1');
+
+    // Set-top-box head: sculpted casing, bevels, ventilation, ports and a glass status screen.
+    ctx.shadowBlur=10; ctx.shadowColor='rgba(14,165,233,.35)';
+    rr(-9,0,20,15,3,'#020617','#94a3b8',1.1);
+    rr(-7,1,16,11,2,metal,'#0f172a',.7);
+    rr(-6,2,13,2,1,'rgba(255,255,255,.25)');
+    rr(2,4,6,6,1,'#071b31','#38bdf8',.7);
+    const screenGlow = ctx.createLinearGradient(2,4,8,10);
+    screenGlow.addColorStop(0,'#7dd3fc'); screenGlow.addColorStop(1,'#0369a1');
+    rr(3,5,4,4,1,screenGlow);
+    ctx.fillStyle='#e0f2fe'; ctx.fillRect(3,5,2,1);
+    ctx.fillStyle='#4ade80'; ctx.fillRect(-5,7,2,2);
+    ctx.fillStyle='#64748b'; for(let vx=-5;vx<0;vx+=2) ctx.fillRect(vx,11,1,1);
+    rr(-8,12,19,3,1,'#030712','#475569',.6);
+    ctx.fillStyle='#38bdf8'; ctx.globalAlpha=pulse; ctx.beginPath(); ctx.arc(8,13.5,1,0,Math.PI*2); ctx.fill(); ctx.globalAlpha=1;
+    // Two separate flexible antennas with metal bases and colored tips.
+    const antennaWobble = moving ? Math.sin(player.animTimer*1.45)*1.25 : Math.sin(time*1.7)*.35;
+    ctx.strokeStyle='#0b1220'; ctx.lineWidth=3.2; ctx.lineCap='round';
+    ctx.beginPath(); ctx.moveTo(-5,2); ctx.lineTo(-6+antennaWobble,-9); ctx.moveTo(6,2); ctx.lineTo(7-antennaWobble,-9); ctx.stroke();
+    ctx.strokeStyle='#dbeafe'; ctx.lineWidth=1.5;
+    ctx.beginPath(); ctx.moveTo(-5,2); ctx.lineTo(-6+antennaWobble,-9); ctx.moveTo(6,2); ctx.lineTo(7-antennaWobble,-9); ctx.stroke();
+    ctx.fillStyle='#38bdf8'; ctx.beginPath(); ctx.arc(-6+antennaWobble,-10,2,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle='#facc15'; ctx.beginPath(); ctx.arc(7-antennaWobble,-10,2,0,Math.PI*2); ctx.fill();
+    ctx.shadowBlur=0;
     ctx.restore();
 }
 
 function drawEnemy(e) {
     ctx.save();
-    ctx.translate(Math.round(e.x + e.w / 2), Math.round(e.y + e.h));
+    ctx.translate(Math.round(e.x + e.w/2), Math.round(e.y + e.h));
     ctx.scale(e.facing || -1, 1);
-    const flash = e.hitFlash > 0;
-    const phase = e.anim || 0;
-    const moving = Math.abs(e.vx || 0) > 0.25;
-    const gait = moving ? Math.sin(phase * 0.3) * 4 : Math.sin(phase * 0.08) * 0.5;
-    const bob = e.type === 'mic' ? Math.sin(phase * 0.12) * 1.5 : (moving ? Math.abs(Math.sin(phase * 0.3)) : 0);
-    const metal = flash ? '#fff' : '#94a3b8';
-    const dark = flash ? '#fff' : '#111827';
-    const joint = flash ? '#fff' : '#334155';
-    const glow = flash ? '#fff' : '#f43f5e';
-
-    // Side-view robot silhouette: far limbs are offset, near limbs are prominent.
-    const leg = (x, swing, color, width) => {
-        ctx.strokeStyle = dark; ctx.lineWidth = width; ctx.lineCap = 'square';
-        ctx.beginPath(); ctx.moveTo(x, -17 + bob); ctx.lineTo(x + swing * .55, -9 + bob); ctx.lineTo(x + swing, -3); ctx.stroke();
-        ctx.fillStyle = joint; ctx.fillRect(x + swing * .55 - 2, -12 + bob, 4, 4);
-        ctx.fillStyle = color; ctx.fillRect(x + swing - 4, -5, 8, 5);
-        ctx.fillStyle = '#020617'; ctx.fillRect(x + swing - 5, -2, 11, 3);
+    const flash=e.hitFlash>0, phase=e.anim||0, moving=Math.abs(e.vx||0)>.25;
+    const gait=moving?Math.sin(phase*.24)*3.4:Math.sin(phase*.07)*.45;
+    const bob=e.type==='mic'?Math.sin(phase*.1)*1.7:(moving?Math.abs(Math.sin(phase*.24))*.8:0);
+    const steel=flash?'#fff':'#64748b', dark=flash?'#fff':'#0b1220', edge=flash?'#fff':'#cbd5e1';
+    const red=flash?'#fff':'#fb365d', cyan=flash?'#fff':'#38bdf8';
+    const rr=(x,y,w,h,r,fill,stroke,sw=1)=>{ctx.beginPath();ctx.roundRect(x,y,w,h,r);if(fill){ctx.fillStyle=fill;ctx.fill();}if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=sw;ctx.stroke();}};
+    const metal=(x,y,w,h,c1='#94a3b8',c2='#263548')=>{
+        const g=ctx.createLinearGradient(x,y,x+w,y+h*.2);g.addColorStop(0,c2);g.addColorStop(.35,c1);g.addColorStop(.7,'#475569');g.addColorStop(1,'#111827');rr(x,y,w,h,2,g,'#020617',1);
+        ctx.fillStyle='rgba(255,255,255,.22)';ctx.fillRect(x+2,y+1,Math.max(2,w-5),1);
     };
-    const arm = (x, swing, color) => {
-        ctx.fillStyle = color; ctx.fillRect(x - 3, -34 + bob, 6, 8);
-        ctx.strokeStyle = dark; ctx.lineWidth = 4; ctx.lineCap = 'square';
-        ctx.beginPath(); ctx.moveTo(x, -30 + bob); ctx.lineTo(x + swing * .55, -23 + bob); ctx.lineTo(x + swing, -17 + bob); ctx.stroke();
-        ctx.fillStyle = joint; ctx.fillRect(x + swing * .55 - 2, -25 + bob, 4, 4);
-        ctx.fillStyle = metal; ctx.fillRect(x + swing - 2, -19 + bob, 5, 4);
+    const bolt=(x,y)=>{ctx.fillStyle='#cbd5e1';ctx.beginPath();ctx.arc(x,y,1.15,0,Math.PI*2);ctx.fill();ctx.fillStyle='#334155';ctx.fillRect(x-.4,y-.4,.8,.8);};
+    const limb=(x,swing,arm=false)=>{
+        const y0=arm?-33+bob:-17+bob, y1=arm?-24+bob:-9+bob, y2=arm?-16+bob:-3;
+        ctx.strokeStyle='#080f1c';ctx.lineWidth=arm?5:6;ctx.lineCap='round';ctx.lineJoin='round';
+        ctx.beginPath();ctx.moveTo(x,y0);ctx.lineTo(x+swing*.55,y1);ctx.lineTo(x+swing,y2);ctx.stroke();
+        rr(x+swing*.55-2,y1-2,4,4,1,'#94a3b8','#0f172a',.7);
+        if(arm){metal(x-3,y0-2,6,7,'#94a3b8','#334155');rr(x+swing-2,y2-2,5,4,1,'#cbd5e1','#334155',.6);}
+        else {rr(x+swing-5,-5,10,5,1,'#111827','#64748b',.7);rr(x+swing-4,-4,8,2,0,'#475569');}
     };
+    ctx.fillStyle='rgba(0,0,0,.38)';ctx.beginPath();ctx.ellipse(0,2,e.type==='monitor'?19:13,3,0,0,Math.PI*2);ctx.fill();
+    ctx.shadowColor=e.type==='mic'?'rgba(56,189,248,.3)':'rgba(244,63,94,.22)';ctx.shadowBlur=8;
 
-    if (e.type === 'mic') {
-        // MELEE: floating microphone robot. No legs touching the floor; antigravity thrusters.
-        ctx.fillStyle = 'rgba(244,63,94,.16)';
-        ctx.beginPath(); ctx.ellipse(0, 2, 14, 3, 0, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = dark; ctx.fillRect(-7, -35 + bob, 14, 24);
-        ctx.fillStyle = flash ? '#fff' : '#475569'; ctx.fillRect(-6, -34 + bob, 12, 19);
-        ctx.fillStyle = '#0f172a'; ctx.fillRect(-5, -19 + bob, 10, 7);
-        ctx.fillStyle = '#64748b'; ctx.fillRect(-4, -17 + bob, 8, 2);
-        // Small side-mounted manipulator arms.
-        arm(6, 2 + gait * .25, '#475569');
-        ctx.fillStyle = dark; ctx.fillRect(-10, -30 + bob, 5, 7);
-        ctx.fillStyle = '#64748b'; ctx.fillRect(-9, -29 + bob, 3, 5);
-        // Microphone capsule head in profile, grille and red pickup light.
-        ctx.fillStyle = dark; ctx.fillRect(-8, -53 + bob, 15, 19);
-        ctx.fillStyle = flash ? '#fff' : '#64748b'; ctx.fillRect(-7, -52 + bob, 13, 16);
-        ctx.fillStyle = '#1e293b';
-        for (let gy=-49; gy<=-41; gy+=3) ctx.fillRect(-5, gy + bob, 9, 1);
-        ctx.fillStyle = glow; ctx.fillRect(4, -46 + bob, 3, 5);
-        ctx.fillStyle = '#cbd5e1'; ctx.fillRect(-5, -54 + bob, 9, 2);
-        // Visible anti-gravity ring and downward energy jets.
-        ctx.fillStyle = '#38bdf8'; ctx.fillRect(-8, -7 + bob, 3, 4); ctx.fillRect(5, -7 + bob, 3, 4);
-        ctx.fillStyle = 'rgba(56,189,248,.55)'; ctx.fillRect(-7, -3 + bob, 2, 7); ctx.fillRect(6, -3 + bob, 2, 7);
-    } else if (e.type === 'remote') {
-        // RANGED: grounded, slim robot with a remote-control head and signal cannon.
-        leg(-2, -gait * .7, '#334155', 5);
-        leg(4, gait, '#1e293b', 6);
-        ctx.fillStyle = dark; ctx.fillRect(-6, -35 + bob, 13, 19);
-        ctx.fillStyle = flash ? '#fff' : '#164e63'; ctx.fillRect(-5, -34 + bob, 10, 14);
-        ctx.fillStyle = '#38bdf8'; ctx.fillRect(2, -32 + bob, 3, 2);
-        arm(5, 2 + gait * .3, '#0e7490');
-        ctx.fillStyle = dark; ctx.fillRect(-8, -53 + bob, 16, 18);
-        ctx.fillStyle = flash ? '#fff' : '#334155'; ctx.fillRect(-7, -52 + bob, 14, 16);
-        ctx.fillStyle = '#0f172a'; ctx.fillRect(-5, -49 + bob, 10, 9);
-        ctx.fillStyle = glow; ctx.fillRect(5, -49 + bob, 2, 5);
-        const buttonColors = ['#38bdf8','#facc15','#4ade80','#f43f5e'];
-        buttonColors.forEach((c,i) => { ctx.fillStyle = flash ? '#fff' : c; ctx.fillRect(-3 + (i%2)*5, -47 + Math.floor(i/2)*4 + bob, 2, 2); });
-        ctx.fillStyle = dark; ctx.fillRect(8, -32 + bob, 8, 5);
-        ctx.fillStyle = '#38bdf8'; ctx.fillRect(14, -31 + bob, 3, 3);
-    } else if (e.type === 'monitor') {
-        // TANK: heavy grounded robot with a bulky CRT monitor head.
-        leg(-7, -gait * .35, '#475569', 8);
-        leg(5, gait * .35, '#293548', 9);
-        ctx.fillStyle = dark; ctx.fillRect(-12, -38 + bob, 24, 22);
-        ctx.fillStyle = flash ? '#fff' : '#475569'; ctx.fillRect(-11, -37 + bob, 21, 18);
-        ctx.fillStyle = '#0f172a'; ctx.fillRect(-9, -33 + bob, 18, 10);
-        arm(10, 1 + gait * .15, '#64748b');
-        ctx.fillStyle = dark; ctx.fillRect(-18, -60 + bob, 34, 24);
-        ctx.fillStyle = flash ? '#fff' : '#64748b'; ctx.fillRect(-16, -58 + bob, 30, 20);
-        ctx.fillStyle = '#020617'; ctx.fillRect(-13, -55 + bob, 24, 14);
-        ctx.fillStyle = 'rgba(255,255,255,.16)'; ctx.fillRect(-11, -54 + bob, 9, 2);
-        ctx.fillStyle = glow; ctx.fillRect(3, -52 + bob, 6, 4);
-        ctx.fillRect(-8, -46 + bob, 16, 2);
-        ctx.fillStyle = '#38bdf8'; ctx.fillRect(12, -35 + bob, 4, 8);
-        ctx.fillStyle = '#0f172a'; ctx.fillRect(13, -34 + bob, 2, 1); ctx.fillRect(13, -31 + bob, 2, 1);
+    if(e.type==='mic'){
+        // Floating melee unit: microphone capsule head, precision grille and twin antigravity pods.
+        ctx.fillStyle='rgba(56,189,248,.16)';ctx.beginPath();ctx.ellipse(0,1,16,5,0,0,Math.PI*2);ctx.fill();
+        rr(-12,-12+bob,24,8,3,'#0f172a','#38bdf8',1);
+        metal(-8,-35+bob,16,23,'#94a3b8','#1e293b');rr(-6,-20+bob,12,6,1,'#111827','#64748b',.7);
+        for(let i=0;i<4;i++){ctx.fillStyle='#0f172a';ctx.fillRect(-5,-31+i*3+bob,10,1);}
+        // Floating microphone head with perforated grille.
+        metal(-9,-57+bob,18,21,'#cbd5e1','#334155');rr(-7,-55+bob,14,16,6,'#475569','#e2e8f0',.8);
+        for(let gy=0;gy<4;gy++)for(let gx=0;gx<3;gx++){ctx.fillStyle='#1e293b';ctx.beginPath();ctx.arc(-4+gx*4,-51+gy*4+bob,.7,0,Math.PI*2);ctx.fill();}
+        rr(5,-49+bob,3,6,1,red);rr(-5,-58+bob,10,2,1,'#e2e8f0');
+        // Side manipulator and anti-gravity thrusters.
+        limb(7,2+gait*.2,true);metal(-13,-32+bob,5,9,'#64748b','#1e293b');
+        for(const px of [-9,6]){rr(px,-7+bob,4,6,1,'#0f172a','#38bdf8',.7);ctx.fillStyle='rgba(56,189,248,.8)';ctx.fillRect(px+1,-1+bob,2,5);}
+        bolt(-9,-10+bob);bolt(9,-10+bob);
+    }else if(e.type==='remote'){
+        // Ranged unit: remote-control head with individual keys and a shoulder-mounted signal cannon.
+        limb(-3,-gait*.65,false);limb(5,gait,false);
+        metal(-8,-38+bob,17,22,'#0e7490','#10283b');rr(-5,-34+bob,11,12,2,'#0f172a','#38bdf8',.7);
+        rr(-8,-56+bob,18,19,3,'#111827','#94a3b8',1);metal(-7,-55+bob,16,16,'#64748b','#1e293b');
+        rr(-5,-52+bob,12,10,2,'#020617','#38bdf8',.7);
+        const keys=['#38bdf8','#facc15','#4ade80','#fb7185','#c084fc','#e2e8f0'];
+        keys.forEach((c,i)=>{rr(-4+(i%2)*5,-50+Math.floor(i/2)*3+bob,2.6,2.1,.6,flash?'#fff':c,'#0f172a',.3);});
+        rr(5,-49+bob,3,7,1,red);rr(-5,-57+bob,8,2,1,'#cbd5e1');
+        limb(6,2+gait*.18,true);
+        // Directional transmitter cannon with glowing muzzle.
+        rr(8,-35+bob,10,6,2,'#0f172a','#64748b',.8);metal(14,-34+bob,8,4,'#38bdf8','#164e63');
+        ctx.fillStyle=cyan;ctx.beginPath();ctx.arc(22,-32+bob,2,0,Math.PI*2);ctx.fill();
+        bolt(-6,-37+bob);bolt(6,-37+bob);
+    }else if(e.type==='monitor'){
+        // Heavy CRT tank: broad armored torso, reinforced legs and glass screen face.
+        limb(-8,-gait*.28,false);limb(6,gait*.28,false);
+        metal(-14,-40+bob,28,25,'#64748b','#172033');rr(-11,-36+bob,22,17,2,'#1e293b','#94a3b8',.8);
+        rr(-8,-33+bob,16,10,1,'#0f172a','#38bdf8',.6);
+        for(let k=0;k<4;k++){ctx.fillStyle='#64748b';ctx.fillRect(-7+k*4,-30+bob,2,5);}
+        limb(11,1+gait*.12,true);metal(-18,-62+bob,36,26,'#cbd5e1','#293548');
+        rr(-15,-59+bob,31,20,3,'#111827','#94a3b8',1.2);
+        rr(-12,-56+bob,25,14,2,'#020617','#475569',.8);
+        const face=ctx.createLinearGradient(-11,-55,12,-42);face.addColorStop(0,'#3f1024');face.addColorStop(.5,'#180b1c');face.addColorStop(1,'#020617');
+        rr(-11,-55+bob,23,12,1,face);
+        // CRT scan lines and angry red sensor.
+        ctx.fillStyle='rgba(251,113,133,.22)';for(let yy=-53;yy<-44;yy+=3)ctx.fillRect(-10,yy+bob,21,1);
+        rr(3,-53+bob,7,4,1,red);ctx.fillStyle='#fff1f2';ctx.fillRect(5,-52+bob,3,1);
+        rr(-9,-45+bob,17,2,1,'#7f1d1d');rr(11,-39+bob,5,10,1,'#38bdf8','#bae6fd',.6);
+        // Shoulder armor and exposed cooling vents.
+        rr(-16,-38+bob,7,11,2,'#334155','#94a3b8',.8);
+        rr(8,-38+bob,8,11,2,'#334155','#94a3b8',.8);
+        for(let k=0;k<3;k++){ctx.fillStyle='#020617';ctx.fillRect(-9+k*3,-19+bob,2,5);}
+        bolt(-13,-36+bob);bolt(13,-36+bob);bolt(-14,-59+bob);bolt(14,-59+bob);
     }
+    ctx.shadowBlur=0;
     ctx.restore();
-
-    if (e.hp < e.maxHp) {
-        ctx.fillStyle = '#0f172a'; ctx.fillRect(e.x, e.y - 10, e.w, 4);
-        ctx.fillStyle = '#f43f5e'; ctx.fillRect(e.x, e.y - 10, e.w * (e.hp / e.maxHp), 4);
+    if(e.hp<e.maxHp){
+        const ratio=Math.max(0,e.hp/e.maxHp);
+        ctx.fillStyle='#020617';ctx.fillRect(e.x-1,e.y-11,e.w+2,5);
+        ctx.fillStyle='#7f1d1d';ctx.fillRect(e.x,e.y-10,e.w,3);
+        const hg=ctx.createLinearGradient(e.x,e.y,e.x+e.w,e.y);
+        hg.addColorStop(0,'#fb7185');hg.addColorStop(1,'#e11d48');
+        ctx.fillStyle=hg;ctx.fillRect(e.x,e.y-10,e.w*ratio,3);
     }
 }
 
